@@ -1,8 +1,10 @@
 # Kế hoạch cải thiện — UI và tính năng
 
-> Trạng thái: **đang thực hiện.** Cập nhật 28/11/2026.
+> Trạng thái: **đang thực hiện.** Cập nhật 29/11/2026.
 >
-> **Mới nhất (§2.AR — 26–27/11; commit 28/11: code `3a7d2ae`, tài liệu ở commit ngay sau; chưa push):** review toàn tool bằng 4 agent (người dùng đồng ý), **sửa mọi phát hiện trừ `parseFinances`** (cần Crawl Research mới — file cũ không còn). 🔴 dữ liệu town do tool fetch ghi vào town đang hiện khi không ở city view — đã sửa. Token giữ đồng bộ giữa hai bundle; Import không còn bị board ghi đè; Save / Import của Auto Wine chờ task đang chạy dở, Import cắt theo kho; ▲, upgrade dài, tooltip, khởi động thiếu model, số liệu models; comment và code chết. 1133 → 1187 test, 41 file. Rồi review thay đổi theo workflow (phần 10): `wineUse2` chỉ cho s202, đặt chỗ request trước khi chờ, thêm 3 test thiếu, 9 mục chất lượng code — 1192 test.
+> **Mới nhất (§2.AS — 29/11; CHƯA commit):** người dùng báo lỗi: chỉ có queue Transport, không có queue Build — bấm Start Timer của Transport rồi Start Timer của Build thì timer Build vẫn chạy dù không có gì để xây. Nguyên nhân: Build chỉ tự tắt khi **cả** queue cạn (`onDrain`), mà shipment của Transport giữ queue không cạn. Người dùng chọn **không cho bật**: Start Timer của Build khi không có upgrade nào chạy được → toast, timer không bật, captcha hold của Pirate giữ nguyên. 1192 → 1197 test.
+>
+> **Trước đó (§2.AR — 26–27/11; commit 28/11: code `3a7d2ae`, tài liệu `64a1135`; đã push 28/11 theo yêu cầu, kiểm 29/11):** review toàn tool bằng 4 agent (người dùng đồng ý), **sửa mọi phát hiện trừ `parseFinances`** (cần Crawl Research mới — file cũ không còn). 🔴 dữ liệu town do tool fetch ghi vào town đang hiện khi không ở city view — đã sửa. Token giữ đồng bộ giữa hai bundle; Import không còn bị board ghi đè; Save / Import của Auto Wine chờ task đang chạy dở, Import cắt theo kho; ▲, upgrade dài, tooltip, khởi động thiếu model, số liệu models; comment và code chết. 1133 → 1187 test, 41 file. Rồi review thay đổi theo workflow (phần 10): `wineUse2` chỉ cho s202, đặt chỗ request trước khi chờ, thêm 3 test thiếu, 9 mục chất lượng code — 1192 test.
 >
 > **Trước đó (§2.AQ — 26/11; commit 28/11 cùng §2.AR):** làm các việc không cần game cũng không cần người dùng quyết. **`8d0293d` (03/11) có mục riêng** (§2.AQ phần 1): mã phiên mới của tool ghi vào model của trang, lệnh đổi town bị từ chối "The last action was invalid" (`provideFeedback` type 11) gửi lại một lần — thay hai quyết định cũ (29/10, §2.AF) ghi là "không ghi token vào model". **Sửa comment của Research**: không phải "mỗi response đổi token" — `8d0293d` đo được view **không** đổi token; việc từ chối và gom token giữ nguyên như biện pháp phòng. **+5 test Crawl** (1127 → 1132, 5/5 đã thấy đỏ). Sửa comment sai ở `barbarian.ts` (`li` đầu là vàng). **`README.md` và `project-summary.md` cập nhật tới §2.AP.** Chưa làm: phần review còn lại của §2.AN (~12k dòng Empire Overview) — cần agent, phải hỏi trước.
 >
@@ -54,6 +56,8 @@
 > phần U còn thiếu số (§2.U phần 4) · R: kênh cập nhật riêng (chờ người
 > dùng). **Không làm lúc này** (người dùng chọn 04/10): F, G, I, M, N, O, Q.
 > **Không làm** (người dùng chọn 25/11, §2.AP): L (tự điền tàu khi tấn công — cần chiến thuật), P (bỏ — game đã có captcha).
+>
+> Git (29/11, đã kiểm): `git fetch` rồi `origin/refactor` = `HEAD` = `64a1135`, ahead 0 / behind 0 — §2.AQ, §2.AR đã push 28/11 (người dùng yêu cầu). **Chưa commit: §2.AS** — `src/send-resources/app.ts`, `app.test.ts`, `messages.ts` (`git diff --shortstat -- src`: 3 file, +137), hai tài liệu này.
 >
 > Git (28/11): người dùng yêu cầu commit — code + test `3a7d2ae` (36 file trong `src`, `tools`), tài liệu + README + summary ở commit ngay sau. **Chưa push.**
 >
@@ -3219,7 +3223,7 @@ Giữ nguyên: hai bảng lỗi lịch sử (40 dòng), "The bug that took four 
 | -------- | ----- |
 | `clearPirateCaptchaHold()` — gỡ cờ, Pirate vẫn dừng, báo listener; trả về có cờ để gỡ không | `features/pirate.ts:578` |
 | `releaseCaptchaHoldOnStart()` — gỡ cờ, ghi log, toast `PIRATE.holdReleased` | `app.ts:396` |
-| Gọi ở: `toggleQueueRunner` khi bật (`app.ts:406`); Start Auto Wine **kể cả khi Transport đã bật** (`:447`); Import (`:547`); Start Build (`:820`); Start Timer Build khi bật (`:826`). Bấm Stop không gỡ | `app.ts` |
+| Gọi ở: `toggleQueueRunner` khi bật (`app.ts:406`); Start Auto Wine **kể cả khi Transport đã bật** (`:447`); Import (`:547`); Start Build (`:820`); Start Timer Build khi bật (`:826`) — *29/11, §2.AS: chỉ khi có gì để xây; bị từ chối thì giữ hold*. Bấm Stop không gỡ | `app.ts` |
 | Dòng `#ikaPirateHold` "Queue held: Pirate waits for the security word. Start Pirate, or start the queue, to go on." dưới nút Pirate, chỉ hiện khi cờ bật; `refreshPirateHold` | `ui/panel.ts:144`, `:216`, `:219`; listener `app.ts:1116` |
 | Chữ: `holdLine`, `holdReleased`; `captchaNoticeBody` / `captchaToast` / dòng log "…until Pirate or the queue is started" | `messages.ts:290-305`, `app.ts:252` |
 
@@ -3673,7 +3677,7 @@ Số đo chi tiết ở handover §2 ("Added 25/11"). Tóm tắt:
 
 ### 2.AQ Việc không cần game cũng không cần người dùng quyết: `8d0293d`, test Crawl, README và summary (26/11/2026)
 
-**Đã commit 28/11 cùng §2.AR** (code `3a7d2ae`, tài liệu ở commit ngay sau; chưa push). Lúc viết, chưa commit: `src/send-resources/app.ts`, `diagnostics.ts` (comment), `app.test.ts` (+5 test), `features/barbarian.ts` (comment), `README.md`, `project-summary.md` và hai tài liệu này. §2.AO, §2.AP đã commit và người dùng đã push (`git fetch` 26/11: `origin/refactor` = `HEAD` = `b3c960f`). Bản tiếng Anh: handover §41. 1127 → 1132 test, 40 file. Mọi `file:line` tính theo working tree chưa commit 26/11.
+**Đã commit 28/11 cùng §2.AR** (code `3a7d2ae`, tài liệu `64a1135`; đã push 28/11). Lúc viết, chưa commit: `src/send-resources/app.ts`, `diagnostics.ts` (comment), `app.test.ts` (+5 test), `features/barbarian.ts` (comment), `README.md`, `project-summary.md` và hai tài liệu này. §2.AO, §2.AP đã commit và người dùng đã push (`git fetch` 26/11: `origin/refactor` = `HEAD` = `b3c960f`). Bản tiếng Anh: handover §41. 1127 → 1132 test, 40 file. Mọi `file:line` tính theo working tree chưa commit 26/11.
 
 Người dùng hỏi "còn gì trong plan chưa làm dc ko", rồi: **"cái gì làm ngay thì làm đi"**.
 
@@ -3715,7 +3719,7 @@ Số đo 26/11: 29.619 dòng TypeScript ngoài test (core 4.133 · send-resource
 
 ### 2.AR Review toàn tool bằng 4 agent, sửa mọi phát hiện trừ `parseFinances` (26–27/11/2026)
 
-**Đã commit 28/11** (code + test `3a7d2ae`, tài liệu ở commit ngay sau; chưa push). Lúc viết, chưa commit (cùng các file của §2.AQ): 32 file trong `src` và `tools` (`git diff --shortstat -- src tools`: +1687/−458; **sau phần 10: 35 file, +1788/−477, 1192 test**), file test mới `src/empire-overview/models/city.test.ts` (người dùng đồng ý), và hai tài liệu này. Bản tiếng Anh: handover §42. 1133 → 1187 test, 40 → 41 file. Mọi `file:line` tính theo working tree chưa commit 27/11.
+**Đã commit 28/11** (code + test `3a7d2ae`, tài liệu `64a1135`; đã push 28/11). Lúc viết, chưa commit (cùng các file của §2.AQ): 32 file trong `src` và `tools` (`git diff --shortstat -- src tools`: +1687/−458; **sau phần 10: 35 file, +1788/−477, 1192 test**), file test mới `src/empire-overview/models/city.test.ts` (người dùng đồng ý), và hai tài liệu này. Bản tiếng Anh: handover §42. 1133 → 1187 test, 40 → 41 file. Mọi `file:line` tính theo working tree chưa commit 27/11.
 
 **Cách kiểm:** `npx vitest run` 41 file, 1187 pass; `tsc` cả hai cấu hình exit 0; `prettier --check` mọi file code đã sửa trừ `http.test.ts` (lệch sẵn từ HEAD — test mới nối vào bản HEAD, +162/−0); `grep -rn "§" src tools` = 0. ~~**Mỗi bản sửa hành vi trong `src` đã thấy đỏ**~~ **Sửa 27/11 (phần 10): chưa phải mọi bản** — hai nhánh vẫn xanh khi làm hỏng, tới khi thêm test ở phần 10. Mỗi bản sửa: làm hỏng có chủ ý, chạy test với `-t` (chạy một phần), trả file, `md5sum -c` OK. Thay đổi trong `tools/collect-dom-report.js` không có test riêng (file test của nó vẫn pass nhưng không chạm tới phần toạ độ và `actionRequestRotated`); sửa comment và gỡ code chết chỉ dựa vào cả suite và hai `tsc`. Chưa thử trên game, `dist/` chưa build lại.
 
@@ -3800,6 +3804,49 @@ Người dùng: "đọc kĩ lại rules / sau đó review source change theo doc
 **Đã kiểm:** `npx vitest run` 41 file, 1192 pass; `npm run typecheck` exit 0; prettier trên file đã chạm: chỉ `http.test.ts` (lệch từ HEAD; output prettier chỉ khác ở dòng 293 cũ); build hai userscript vào scratchpad; `dist/` chưa có thay đổi này. Chạy lại mọi tripwire trên cây cuối (sao lưu `cp`, `cmp` sau): mỗi bản sửa và mỗi test mới đều đỏ; spec cũ bị thay (`isBoardDataKey`, `wineUse2`, `requestTurn`, no-op) đều có spec mới đã đỏ; đổi chỗ hai đối số `bind` của `main.ts` → 2/3 test retry đỏ.
 
 **Lỗi của mình trong lượt review:** `-t "2^31"` không khớp test nào (`-t` là regex); một lần làm hỏng `* 950` trúng nhánh Palace chưa có test; một filter không khớp tên test mới — chạy lại cho đúng, đều đỏ.
+
+### 2.AS Start Timer của Build không bật khi không có gì để xây (29/11/2026)
+
+**CHƯA commit.** `src/send-resources/app.ts` (+8), `messages.ts` (+4), `app.test.ts` (+125) — `git diff --shortstat -- src`: 3 file, +137; và hai tài liệu này. Bản tiếng Anh: handover §43. 1192 → 1197 test, 41 file.
+
+#### 1. Lỗi người dùng báo
+
+"khi chỉ có queue transport mà ko có queue building, nếu bấm start timer của transport sau đó bấm start timer của building thì timer của building vẫn run dù ko có queue".
+
+**Nguyên nhân (đọc code):** Start Timer của Build bật cờ `isAutoBuildStart` không cần biết có gì để xây. Cờ chỉ tắt trong `onDrain` (`app.ts:1358-1360`, khi `hasConfiguredUpgrades()` false), mà runner chỉ gọi `onDrain` khi **không còn task nào được phép chạy** (`core/task-queue.ts`, `tick`). Shipment của Transport là task được phép → queue không bao giờ "cạn" → nút Build ghi "Stop Timer" tới khi Transport gửi xong. Bật Build một mình với danh sách rỗng: runner chạy một vòng rỗng, `onDrain` tắt cờ rồi **reload trang** ("the queue ran dry").
+
+#### 2. Người dùng chọn (hỏi trước, 29/11)
+
+**"Không cho bật"** — không chọn "không cho bật + tự tắt giữa chừng", cũng không chọn "vẫn cho bật, tự tắt ở tick sau".
+
+#### 3. Sửa
+
+- `build.toggleTimer` (`app.ts:1131`): khi bật mà `hasConfiguredUpgrades()` false → toast `BUILD_DIALOG.nothingToBuild` (`messages.ts:344`) rồi thoát, **trước** mọi tác dụng phụ: cờ không bật, nhãn vẫn "Start Timer", runner không đụng tới, captcha hold của Pirate **không** gỡ (không có timer nào bắt đầu). Dùng `hasConfiguredUpgrades` (không có tác dụng phụ), không dùng kết quả của `enqueueAutoBuild` (hàm đó xoá task upgrade và bỏ tick account trong bảng tổng trước khi đếm). Hai hàm đếm cùng một thứ: `enqueueAutoBuild` xếp đúng một task cho mỗi town chạy được.
+- "Không có gì để xây" gồm cả: danh sách rỗng, và mọi town đã lưu đều không có trong dropdown town của account — một câu toast chung: "no saved upgrade is in a town of this account's town list". Trang không có dropdown thì như trước: không lọc gì (§2.AM).
+- Nút Stop, Start (một vòng), `onDrain` giữ nguyên.
+- Chỉ hai chỗ ghi cờ: `grep "setFlag(FLAG.isAutoBuildStart"` → `app.ts:1136` (nút) và `:1359` (`onDrain`).
+
+#### 4. Test (`app.test.ts`, 1192 → 1197)
+
+- describe mới "Build's Start Timer with nothing to build" (`app.test.ts:322`): **REGRESSION** Transport đang chạy có shipment → cờ tắt, nhãn "Start Timer", toast, runner vẫn chạy cho Transport, shipment còn nguyên; Build một mình → runner không chạy, không reload sau 1,1 s; town không có trong dropdown → từ chối; có upgrade → bật như cũ, không toast.
+- Pirate: Start Timer của Build bị từ chối → captcha hold còn.
+- Hai test cũ bật Build với danh sách rỗng ("Build's Start does not turn Transport's switch on…", captcha "Build's Start Timer") thêm một upgrade đã lưu (`saveOneUpgrade`, `app.test.ts:206`); phần khẳng định giữ nguyên.
+- **Tripwire** (sao lưu `cp`, `cmp` OK sau mỗi lần): tắt chốt chặn → 4 test mới đỏ; gỡ captcha hold trước chốt chặn → test hold đỏ.
+
+#### 5. Đã kiểm
+
+`npx vitest run`: 41 file, 1197 pass; `npm run typecheck` exit 0; `prettier --check` sạch trên 3 file code (cả ba sạch ở HEAD).
+
+**Phân loại:** lỗi sản phẩm — lỗi người dùng báo. Thiếu test — chưa có test bật Build với danh sách rỗng khi Transport đang chạy. Lỗi của mình — không có ở lượt này.
+
+#### 6. Chưa làm
+
+- Bật Build khi có danh sách, xây hết giữa chừng mà Transport còn shipment → nút vẫn "Stop Timer" tới khi queue cạn. **Người dùng chọn không sửa** (không chọn phương án "tự tắt giữa chừng").
+- Chưa commit (chưa được yêu cầu).
+
+#### 7. Chưa đo
+
+Chưa thử trên game; toast trông thế nào chưa xem. Test gọi thẳng handler đã bắt, không qua click thật. `dist/` vẫn là bản 25/11 — không có lần sửa này, cũng không có §2.AQ / §2.AR.
 
 ## 3. Phase 2 — UI
 
@@ -4203,8 +4250,9 @@ thêm, phải áp giảm giá theo bảng này.
 ◐ 22–23/11  §2.AN                  giao diện Auto Build / Transport, Clear All, Crawl by id, review toàn `src` và sửa, bug report 23/11 — commit `1c62a7c`, `7105b25`, `349d8f3`, `4560372`, chưa thử trên game (trừ số đo người dùng gửi)
 ◐ 24/11     §2.AO                  extension bỏ comment (`comments: false`) — commit `d66a890`, đã push; có trong `dist/` 25/11; load trong Chrome chưa xác nhận
 ◐ 25/11     §2.AP                  Crawl Page + Crawl Research (mọi nhánh research); V khớp game trên 1 account; L không làm, P bỏ — commit `6ad3365`, `b3c960f`, đã push; có trong `dist/` 25/11 17:01–17:02; người dùng đã chạy crawl
-◐ 26/11     §2.AQ                  viết `8d0293d`; sửa comment token của Research; +5 test Crawl; comment `barbarian.ts`; README + summary tới §2.AP — commit `3a7d2ae` (28/11), chưa push
-◐ 26–27/11  §2.AR                  review 4 agent, sửa mọi phát hiện trừ `parseFinances` (chờ Crawl Research mới); review theo workflow và sửa (phần 10); 1192 test — commit `3a7d2ae` + tài liệu (28/11), chưa push, chưa thử trên game
+◐ 26/11     §2.AQ                  viết `8d0293d`; sửa comment token của Research; +5 test Crawl; comment `barbarian.ts`; README + summary tới §2.AP — commit `3a7d2ae` (28/11), đã push 28/11
+◐ 26–27/11  §2.AR                  review 4 agent, sửa mọi phát hiện trừ `parseFinances` (chờ Crawl Research mới); review theo workflow và sửa (phần 10); 1192 test — commit `3a7d2ae` + `64a1135` (28/11), đã push 28/11, chưa thử trên game
+◐ 29/11     §2.AS                  Start Timer của Build không bật khi không có gì để xây (trước đó chạy mãi sau shipment của Transport); 1197 test — chưa commit, chưa thử trên game
 ⬜ Chờ người dùng thử:     *(25/11: bản cần cài giờ là `dist/` 25/11 17:01, có tới §2.AP; chưa có lượt thử theo danh sách này)* §2.R → §2.AB trên game (cài lại cả hai userscript từ `dist/` build 22/10 — bản 05/10 02:03 không có §2.Y trở đi); riêng E: một lần thành công (ô phải tự chuyển sang đang nâng), một lần bị từ chối, rồi Bug Report (file không còn token); danh sách thử của §2.X ở cuối mục đó
 ⬜ Lượt sau của review:    các mục 💡 trong `sample/review-source/review-src-2026-10-04.md` (22/10: ba mục đã sửa ở §2.Z; còn lại cần số đo hoặc người dùng chọn — handover §7)
 ⬜ Chờ người dùng thử:     §2.W — load lại `dist/extension` trong Chrome (tắt hai userscript trước); bản extension chưa từng chạy trên game
@@ -4266,7 +4314,8 @@ việc load extension trong Chrome; các bước thử §2.AN chưa làm.
   tắt cờ Transport nhưng cờ Build giữ nguyên `true` và nhãn nút không đổi. Nút
   Build ghi "Stop Timer" trong khi runner đã dừng, và phải bấm hai lần mới chạy
   lại được. **◐ 26/09:** sửa khi cấu hình Build rỗng (timer tự tắt, §2.E lỗi
-  2). Còn việc trong cấu hình thì cờ cố ý giữ `true` để keep-alive chạy lượt
+  2). *(29/11, §2.AS: chỉ tắt khi queue cạn, nên sau shipment của Transport
+  thì không tắt; giờ Start Timer của Build không bật khi không có gì để xây.)* Còn việc trong cấu hình thì cờ cố ý giữ `true` để keep-alive chạy lượt
   sau, như bản gốc. Việc thứ nhất (runner chạy mọi loại task) đã kiểm tra
   26/09 và **không** phải nguyên nhân panel Transport tự mở; đã sửa 02/10.
 
