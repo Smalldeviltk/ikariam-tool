@@ -340,6 +340,10 @@ export const BUILD_DIALOG = {
   noBuildings: "The game sent no buildings for this town.",
   buildingsFailed: (reason: string) =>
     `Could not load this town's buildings: ${reason}`,
+  /** Build's Start Timer with no saved upgrade a town in the list can run. */
+  nothingToBuild:
+    "Nothing to build: no saved upgrade is in a town of this account's town " +
+    "list. Add upgrades in Build's Settings, then start the timer.",
 } as const;
 
 export const SCAN = {

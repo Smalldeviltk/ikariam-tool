@@ -202,6 +202,29 @@ async function appState(): Promise<typeof import("./state")> {
   return import("./state");
 }
 
+/** One saved upgrade for `tester`, so Build's timer has something to run. */
+function saveOneUpgrade(townName = "W-Athens"): void {
+  localStorage.setItem(
+    "listAutoBuild",
+    JSON.stringify([
+      {
+        accountName: "tester",
+        townList: [
+          {
+            townName,
+            queue: [
+              {
+                positionId: "js_CityPosition4Link",
+                buildingName: "Warehouse 3",
+              },
+            ],
+          },
+        ],
+      },
+    ]),
+  );
+}
+
 describe("the two Start Timer buttons share one runner", () => {
   it(
     "Transport's Stop no longer stops Auto Build — it called `runner.stop()` " +
@@ -251,6 +274,7 @@ describe("the two Start Timer buttons share one runner", () => {
   });
 
   it("Build's Start does not turn Transport's switch on behind its back", async () => {
+    saveOneUpgrade();
     await startWith({});
     expect(timers()).toBe(IDLE);
 
@@ -293,6 +317,96 @@ describe("the two Start Timer buttons share one runner", () => {
       ).toEqual(["sendResource"]);
     },
   );
+});
+
+describe("Build's Start Timer with nothing to build", () => {
+  beforeEach(() => {
+    showToast.mockClear();
+    // An odd minute keeps the keep-alive reload out of these tests.
+    vi.useFakeTimers({ now: new Date("2026-09-26T10:01:00Z") });
+  });
+
+  it(
+    "REGRESSION: stays off while Transport's timer runs shipments — it read " +
+      "'Stop Timer' until the shipments were all gone",
+    async () => {
+      await startWith({ transport: true });
+      const { getState } = await appState();
+      getState().queue.push({
+        type: "sendResource",
+        data: { origin: "0", destination: "1", resource: "wine", amount: 100 },
+      });
+
+      await actions["build.toggleTimer"](document.body);
+
+      expect(isFlagTrue(FLAG.isAutoBuildStart)).toBe(false);
+      expect(document.querySelector("#btnStartAutoBuild")!.textContent).toBe(
+        "Start Timer",
+      );
+      expect(String(showToast.mock.calls[0][0])).toContain("Nothing to build");
+      expect(timers()).toBe(RUNNING);
+      expect(
+        getState()
+          .queue.list()
+          .map((task) => task.type),
+      ).toEqual(["sendResource"]);
+    },
+  );
+
+  it(
+    "does not start the runner on its own either — it ran one empty lap and " +
+      "reloaded the page",
+    async () => {
+      let reloads = 0;
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<div id="js_cityLink"><a href="#"></a></div>`,
+      );
+      document
+        .querySelector("#js_cityLink > a")!
+        .addEventListener("click", (event) => {
+          event.preventDefault();
+          reloads++;
+        });
+      await startWith({});
+
+      await actions["build.toggleTimer"](document.body);
+      await vi.advanceTimersByTimeAsync(1_100);
+
+      expect(timers()).toBe(IDLE);
+      expect(reloads).toBe(0);
+      expect(isFlagTrue(FLAG.isAutoBuildStart)).toBe(false);
+    },
+  );
+
+  it("counts upgrades saved for a town the town list does not have as nothing", async () => {
+    saveOneUpgrade("Nowhere");
+    await startWith({});
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div id="dropDown_js_citySelectContainer"><div class="bg"><ul>` +
+        `<li selectvalue="297034" class="ownCity"><a title="W-Athens"> W-Athens</a></li>` +
+        `</ul></div></div>`,
+    );
+
+    await actions["build.toggleTimer"](document.body);
+
+    expect(isFlagTrue(FLAG.isAutoBuildStart)).toBe(false);
+    expect(String(showToast.mock.calls[0][0])).toContain("Nothing to build");
+  });
+
+  it("with an upgrade saved, starts as before", async () => {
+    saveOneUpgrade();
+    await startWith({ transport: true });
+
+    await actions["build.toggleTimer"](document.body);
+
+    expect(isFlagTrue(FLAG.isAutoBuildStart)).toBe(true);
+    expect(document.querySelector("#btnStartAutoBuild")!.textContent).toBe(
+      "Stop Timer",
+    );
+    expect(showToast).not.toHaveBeenCalled();
+  });
 });
 
 describe("the Transport settings dialog", () => {
@@ -4729,12 +4843,23 @@ describe("Pirate", () => {
 
     it("Build's Start Timer", async () => {
       holdForCaptcha();
+      saveOneUpgrade();
       await startWith({});
       const pirate = await import("./features/pirate");
 
       await actions["build.toggleTimer"](document.body);
 
       expect(pirate.isPirateCaptchaPending()).toBe(false);
+    });
+
+    it("not a refused Start: Build's timer with nothing to build keeps the hold", async () => {
+      holdForCaptcha();
+      await startWith({});
+      const pirate = await import("./features/pirate");
+
+      await actions["build.toggleTimer"](document.body);
+
+      expect(pirate.isPirateCaptchaPending()).toBe(true);
     });
 
     it("not a Stop: switching a timer off keeps the hold", async () => {

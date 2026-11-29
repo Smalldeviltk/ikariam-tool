@@ -31,6 +31,7 @@ import { showToast } from "@core/ui/window";
 import {
   AUTO_WINE,
   BUG_REPORT,
+  BUILD_DIALOG,
   CRAWL_DIALOG,
   ELEMENT_CRAWL,
   NOTIFICATIONS,
@@ -1124,6 +1125,13 @@ function registerUiActions(): void {
     },
     "build.toggleTimer": () => {
       const running = isFlagTrue(FLAG.isAutoBuildStart);
+      // Nothing to build: the timer stays off. Started anyway, it only went
+      // off again when the whole queue drained, so behind Transport's
+      // shipments it read "Stop Timer" over no work at all.
+      if (!running && !hasConfiguredUpgrades()) {
+        showToast(BUILD_DIALOG.nothingToBuild);
+        return;
+      }
       if (!running) releaseCaptchaHoldOnStart();
       setFlag(FLAG.isAutoBuildStart, !running);
       setAutoBuildButtonLabel(!running);
