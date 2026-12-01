@@ -1,29 +1,14 @@
 # Session handover — open items
 
-Written for whoever picks this branch up next. It lists **only what is still
-open**: what waits on the game, on a decision from the user, the known defects
-not fixed, the missing tests, the assumptions never measured, and what has
-never been tried on the game.
+Written for whoever picks this branch up next. It lists **only what is still open**: what waits on the game, on a decision from the user, the known defects not fixed, the missing tests, the assumptions never measured, and what has never been tried on the game.
 
-This file's own sections are lettered (A–H). **Every bare "§N" in it is a
-section of the backup below**; "plan §…" is `improvement-plan.md`.
+This file's own sections are lettered (A–H). **Every bare "§N" in it is a section of the backup below**; "plan §…" is `improvement-plan.md`.
 
 Last updated: 01/12/2026.
 
-**Where everything else went.** The previous handover (§0–§43: measured facts
-about the live game, decisions already made, environment traps, and the
-round-by-round history up to 29/11) is kept unchanged in
-[backup/session-handover.md](backup/session-handover.md) — a byte-identical
-copy of the 29/11 version (md5 `d058c181b2a74b04d90d377b7a76ac45`). **Every
-"handover §N" cited below, and in `README.md`, `project-summary.md`,
-`docs/prompts/review-source-workflow.md` and `improvement-plan.md`, refers to
-that copy.** Read its §2 (measured facts), §4 (environment traps) and §5
-(decisions — do not relitigate) before touching the game layer.
-[improvement-plan.md](improvement-plan.md) (Vietnamese) is unchanged and is
-still the round-by-round record.
+**Where everything else went.** The previous handover (§0–§43: measured facts about the live game, decisions already made, environment traps, and the round-by-round history up to 29/11) is kept unchanged in [backup/session-handover.md](backup/session-handover.md) — a byte-identical copy of the 29/11 version (md5 `d058c181b2a74b04d90d377b7a76ac45`). **Every "handover §N" cited below, and in `README.md`, `project-summary.md`, `docs/prompts/review-source-workflow.md` and `improvement-plan.md`, refers to that copy.** Read its §2 (measured facts), §4 (environment traps) and §5 (decisions — do not relitigate) before touching the game layer. [improvement-plan.md](improvement-plan.md) (Vietnamese) is unchanged and is still the round-by-round record.
 
-**The user asks for commits and pushes explicitly, one turn at a time.** Do not
-commit or push on your own initiative; a past approval does not cover the next.
+**The user asks for commits and pushes explicitly, one turn at a time.** Do not commit or push on your own initiative; a past approval does not cover the next.
 
 ---
 
@@ -31,10 +16,10 @@ commit or push on your own initiative; a past approval does not cover the next.
 
 | | |
 | --- | --- |
-| Git | After `git fetch`: `origin/refactor` = `HEAD` = `df023e0`, `git rev-list --left-right --count origin/refactor...HEAD` = `0 0`. §43 (Build's Start Timer refuses with nothing to build) is committed as `a796cf0` (code, 29/11 17:31) and `df023e0` (docs). |
-| Stale lines in the old documents | The plan's header and §2.AS, and the backup's §0, §1 and §43, still say §43 is **not committed** and `dist/` is the 25/11 build. Both are out of date (this row and the next). Not corrected in place. |
+| Git | After `git fetch`: `origin/refactor` = `HEAD` = `df023e0`, `git rev-list --left-right --count origin/refactor...HEAD` = `0 0`. §43 (Build's Start Timer refuses with nothing to build) is committed as `a796cf0` (code, 29/11 17:31) and `df023e0` (docs). **Not committed:** this file, `docs/backup/`, and the 01/12 line joining and content updates of `improvement-plan.md`, `README.md`, `project-summary.md`, and three lines of `docs/prompts/review-source-workflow.md` (its "handover §N" now means the backup; the handover's role in its checklist is the open items). |
+| Stale lines in the old documents | Corrected 01/12 in `improvement-plan.md` (header, a Git (01/12) line, §2.AS, the order in §5), `project-summary.md` (dates, §2.AS, tests, `dist/`, git) and `README.md` (§2.AS, the handover's new role); the plan's §2.AS lines keep their old wording with a "lúc viết chưa commit; sau đó …" note, as the documents do; the header date, the summary's Status and the §5 order row were rewritten. **The backup is left unchanged on purpose** — its §0, §1 and §43 still say §43 is not committed and `dist/` is the 25/11 build. |
 | `dist/` | Built **30/11 13:30** (userscripts and `extension/page/*.js` 13:30:30), after the last source commit; not built in a session. Grepped userscript / extension: the §43 toast `no saved upgrade is in a town of this account` 1 / 1, `waitForRequestSlot` 3 / 3, `ikaToolLastRequestAt` 1 / 1; Empire Overview `ikaBoardDataImportedAt` 1 / 1. So it holds §41–§43. Not compared byte for byte. **Whether it is installed in the browser is not known.** |
-| Tests | Last run 29/11: 41 files, 1197 passed; `npm run typecheck` exit 0. **Not re-run on 01/12.** |
+| Tests | 01/12: `npx vitest run` 41 files, 1197 passed; `npm run typecheck` (both `tsconfig.json` and `tsconfig.strict.json`) exit 0; `prettier --check` on `src` and `build` flags the same five files as before (three tests, two Vite configs); no `@ts-nocheck` / `@ts-ignore` / `@ts-expect-error` in `src` or `build` (grep: 0). |
 | Data files on this checkout | `sample/` holds only `1`, `2` (network captures with a live token — never copy into tests), `dump.js`, `prompts/`, and two Page crawls of 25/11 (`…-10-08-19`, `…-10-09-25`). **No bug report, no Research crawl, no review report** (`sample/review-source/` absent); `tools/output/` absent. Anything below that needs one of those files needs the user to supply it again. |
 
 ---
@@ -57,40 +42,18 @@ commit or push on your own initiative; a past approval does not cover the next.
 
 ## C. Waiting on a decision from the user
 
-- **R — an update channel.** Publishing the build at a public URL for
-  `@updateURL` / `@downloadURL` is an outward-facing step; until decided, both
-  scripts have no update channel (the old check that pointed at the original
-  script was removed). Plan §6 question 5; handover §19.
-- **Transport Settings stock: `0` or `—`** for a town the board lists but has no
-  figure for. Read from code: the board creates every own town at `_current =
-  0` before any Scan, so such a town shows `0`, indistinguishable from an empty
-  store. The `stockTitle` wording ("as saved at the last Scan") is also not
-  quite right — the figure is the board's estimate at its last save. §31.
-- **Two oddities in the 05/11 wine crawl files**, asked, no answer: Illidan's
-  M_Pyrewood at `stock 0, consume 0` (no tavern, or not measured?); stocks
-  identical to the unit between the 09:20 and 09:50 crawls (stale board or
-  cache figures?). §33 part 6.
-- **Auto Build Settings dropdown, two cases**, asked, no answer: the popup
-  title stays on the town on screen while the dropdown shows another; a
-  breadcrumb name matching no dropdown entry leaves the dropdown on its first
-  town while the table shows the open one. §37 part 1 / part 7.
-- **What reformats the `dist/` userscripts with prettier after the build**
-  (option C of §39: −29 KB / −38 KB with no code change). The user has not
-  asked to look.
-- **Pirate stopping on transient network errors** (section D): whether and how
-  to fix it. No design proposed yet.
-- **The references to "handover §N"** in `README.md` (lines 52, 176, 867,
-  957), `project-summary.md` (lines 10, 64),
-  `docs/prompts/review-source-workflow.md` (lines 89, 199) and throughout
-  `improvement-plan.md` now point at a file whose content moved to
-  `docs/backup/`. Whether to repoint them is the user's call.
+- **R — an update channel.** Publishing the build at a public URL for `@updateURL` / `@downloadURL` is an outward-facing step; until decided, both scripts have no update channel (the old check that pointed at the original script was removed). Plan §6 question 5; handover §19.
+- **Transport Settings stock: `0` or `—`** for a town the board lists but has no figure for. Read from code: the board creates every own town at `_current = 0` before any Scan, so such a town shows `0`, indistinguishable from an empty store. The `stockTitle` wording ("as saved at the last Scan") is also not quite right — the figure is the board's estimate at its last save. §31.
+- **Two oddities in the 05/11 wine crawl files**, asked, no answer: Illidan's M_Pyrewood at `stock 0, consume 0` (no tavern, or not measured?); stocks identical to the unit between the 09:20 and 09:50 crawls (stale board or cache figures?). §33 part 6.
+- **Auto Build Settings dropdown, two cases**, asked, no answer: the popup title stays on the town on screen while the dropdown shows another; a breadcrumb name matching no dropdown entry leaves the dropdown on its first town while the table shows the open one. §37 part 1 / part 7.
+- **What reformats the `dist/` userscripts with prettier after the build** (option C of §39: −29 KB / −38 KB with no code change). The user has not asked to look.
+- **Pirate stopping on transient network errors** (section D): whether and how to fix it. No design proposed yet.
 
 ---
 
 ## D. Known defects, not fixed
 
-Product defects that are known and open. Each is either waiting on a choice,
-or was left on purpose — the reason is given.
+Product defects that are known and open. Each is either waiting on a choice, or was left on purpose — the reason is given.
 
 | Defect | Status | Detail |
 | ------ | ------ | ------ |
@@ -116,24 +79,14 @@ or was left on purpose — the reason is given.
 
 Checked 01/12 where marked.
 
-- Removing `runWhileMarkedBusy` from the `sendResource` handler turns no test
-  red; "the same tab's hold is true mid-task" is untested. §37 part 7.
+- Removing `runWhileMarkedBusy` from the `sendResource` handler turns no test red; "the same tab's hold is true mid-task" is untested. §37 part 7.
 - Crawl → Research refusing while a page is leaving: untested. §41 part 3.
-- `tools/collect-dom-report.js` — the coordinates strip and
-  `actionRequestRotated` changes of §42: its test file passes but does not
-  reach them; never run in a browser. §42.
-- `features/barbarian.ts` has no test file (checked 01/12: no
-  `barbarian.test.ts`); `needingShip` and the Barbarian annotation are
-  untested.
-- The movement-arrival notification hook (`updateTransportComplete` in
-  `empire-overview/models/movement.ts`) has no test (checked 01/12: no
-  `movement.test.ts`).
-- No test references `isMaxLevel`, `REDUCTION_BUILDING_MAX_PERCENT` or
-  `winePressSavingPercent` (checked 01/12 with `grep` over `src/**/*.test.ts`).
-- `readGameCount` at four of its six call sites (units available, units on the
-  move, idle ships, action points) has no test of its own. §38 part 8.
-- Nothing tests the extension manifest (`build/build-extension.mjs`); load it
-  in Chrome after changing `writeManifest`. §4, §21.
+- `tools/collect-dom-report.js` — the coordinates strip and `actionRequestRotated` changes of §42: its test file passes but does not reach them; never run in a browser. §42.
+- `features/barbarian.ts` has no test file (checked 01/12: no `barbarian.test.ts`); `needingShip` and the Barbarian annotation are untested.
+- The movement-arrival notification hook (`updateTransportComplete` in `empire-overview/models/movement.ts`) has no test (checked 01/12: no `movement.test.ts`).
+- No test references `isMaxLevel`, `REDUCTION_BUILDING_MAX_PERCENT` or `winePressSavingPercent` (checked 01/12 with `grep` over `src/**/*.test.ts`).
+- `readGameCount` at four of its six call sites (units available, units on the move, idle ships, action points) has no test of its own. §38 part 8.
+- Nothing tests the extension manifest (`build/build-extension.mjs`); load it in Chrome after changing `writeManifest`. §4, §21.
 
 ---
 
@@ -163,62 +116,29 @@ The code relies on these, or a bug report showed them; nobody has checked.
 
 ## G. Never tried on the game
 
-The last test on the game as a round was 04/10 ("roughly ok", a general
-verdict, no file — plan §2.Q). **Nothing from §2.R / handover §17 onward has
-been tried as a round**; only ▲ (which led to §20), the 25/11 crawls, and what
-bug reports happened to show. Each round's own "What to try on the game" list
-is at the end of its section in the backup; grouped here by area:
+The last test on the game as a round was 04/10 ("roughly ok", a general verdict, no file — plan §2.Q). **Nothing from §2.R / handover §17 onward has been tried as a round**; only ▲ (which led to §20), the 25/11 crawls, and what bug reports happened to show. Each round's own "What to try on the game" list is at the end of its section in the backup; grouped here by area:
 
-- **Auto Build and its dialog:** §37 (town dropdown, planned level in red,
-  cascading `−`, levels already built pruned); §38 steps 1 and 4 (one row per
-  building, Clear All by dropdown; no switch lost after "Back to the town
-  view"); §43 (the refusal toast); §24 (a cell turns upgradable by itself);
-  §19 K (level labels on the city view).
-- **Transport and Auto Wine:** §31 (stock beside each amount); §38 step 2
-  (table on the right, Amount block 520 px, Clear All); §18 (whole ships, wine
-  drunk on the way); §23 (driest town first); §28 (source picked by itself);
-  §33 (Crawl Wine every town, the cross-account tool, Import); §36 (a start of
-  the queue lifts Pirate's hold).
-- **The notepad shared between computers:** §29, §30 (claim before the
-  building opens, `Q1` → `Q2`); §38 step 6 (an Import does not delete on other
-  computers).
-- **Pirate:** §34 (timed captures, captcha holds the queue, capture points,
-  400 px dialog); §36 (fortress opened from another town); §38 step 5 (two
-  tabs).
-- **The Empire Overview board:** §19 (2.6 sync mark, R, J notifications, E ▲
-  with a Bug Report after one success and one refusal, 2.8 stock tooltip, U
-  levels past 50); §20 (▲ turns the cell); §22's list; §42 (token kept in
-  step, the 5-second window on upgrades, Import not undone by an open board,
-  upgrades longer than 24.8 days).
-- **Panel and windows:** §17 (ten-row lists), §26 (groups and window fold),
-  §27 (Escape folds, no ×); the behaviour changes of the 25/09 review (plan
-  §2.D, "Đã sửa nhưng đổi hành vi").
-- **Crawls:** §25 (Building, Wine), §38 step 3 (By id); Page and Research were
-  run by the user on 25/11.
+- **Auto Build and its dialog:** §37 (town dropdown, planned level in red, cascading `−`, levels already built pruned); §38 steps 1 and 4 (one row per building, Clear All by dropdown; no switch lost after "Back to the town view"); §43 (the refusal toast); §24 (a cell turns upgradable by itself); §19 K (level labels on the city view).
+- **Transport and Auto Wine:** §31 (stock beside each amount); §38 step 2 (table on the right, Amount block 520 px, Clear All); §18 (whole ships, wine drunk on the way); §23 (driest town first); §28 (source picked by itself); §33 (Crawl Wine every town, the cross-account tool, Import); §36 (a start of the queue lifts Pirate's hold).
+- **The notepad shared between computers:** §29, §30 (claim before the building opens, `Q1` → `Q2`); §38 step 6 (an Import does not delete on other computers).
+- **Pirate:** §34 (timed captures, captcha holds the queue, capture points, 400 px dialog); §36 (fortress opened from another town); §38 step 5 (two tabs).
+- **The Empire Overview board:** §19 (2.6 sync mark, R, J notifications, E ▲ with a Bug Report after one success and one refusal, 2.8 stock tooltip, U levels past 50); §20 (▲ turns the cell); §22's list; §42 (token kept in step, the 5-second window on upgrades, Import not undone by an open board, upgrades longer than 24.8 days).
+- **Panel and windows:** §17 (ten-row lists), §26 (groups and window fold), §27 (Escape folds, no ×); the behaviour changes of the 25/09 review (plan §2.D, "Đã sửa nhưng đổi hành vi").
+- **Crawls:** §25 (Building, Wine), §38 step 3 (By id); Page and Research were run by the user on 25/11.
 - **The extension:** section B, row 6.
 
-If something fails on the game: press Bug Report at once and put the file in
-`sample/` — it carries the last 200 log lines, the town-switch records and the
-traces. Check which build is installed before reading a report as evidence of
-a fix (§16).
+If something fails on the game: press Bug Report at once and put the file in `sample/` — it carries the last 200 log lines, the town-switch records and the traces. Check which build is installed before reading a report as evidence of a fix (§16).
 
-**If a page is stuck reloading**, from the console:
-`localStorage.isAutoBuildStart = "false"; localStorage.isAutoReload = "false";`
-— pressing Stop Timer can land mid-reload and not stick.
+**If a page is stuck reloading**, from the console: `localStorage.isAutoBuildStart = "false"; localStorage.isAutoReload = "false";` — pressing Stop Timer can land mid-reload and not stick.
 
 ---
 
 ## H. Decided not to do — do not restart
 
-From the plan's §4.2 / §5 and the backup's §5; listed so nobody picks them up
-by mistake:
+From the plan's §4.2 / §5 and the backup's §5; listed so nobody picks them up by mistake:
 
 - **2.7** (incremental board redraw) only on a concrete bug.
-- **F, G, I, M, N, Q** not now; **O** not needed (the game has its own
-  notepad) — the user, 04/10.
-- **L** not built (attack ships are the player's tactics); **P** dropped (the
-  game already asks for a security word) — the user, 25/11.
-- **Minifying the userscripts** not chosen (stack traces in bug reports would
-  be unreadable) — §39.
-- No Anti-Captcha, no merging the panel into the board, no `chrome.storage`,
-  no EJS — backup §5, plan §4.3.
+- **F, G, I, M, N, Q** not now; **O** not needed (the game has its own notepad) — the user, 04/10.
+- **L** not built (attack ships are the player's tactics); **P** dropped (the game already asks for a security word) — the user, 25/11.
+- **Minifying the userscripts** not chosen (stack traces in bug reports would be unreadable) — §39.
+- No Anti-Captcha, no merging the panel into the board, no `chrome.storage`, no EJS — backup §5, plan §4.3.

@@ -84,9 +84,8 @@ Với **mỗi dòng** ở bảng Phase 0:
    - Hai bundle (`src/send-resources`, `src/empire-overview`) **chỉ chung nhau `document`, `window`, `localStorage`** — đổi một key, một id DOM, một class mà bundle kia đọc là phá nó mà không lỗi biên dịch nào.
    - `src/extension/` (content script chèn `page/*.js` vào trang; `view-guard.ts`), `tools/` (`collect-dom-report.js`, `wine-transport.js` đọc file crawl).
    - `core/data-transfer.ts` + test của nó: key mới chưa phân loại thì Export/Import xử lý sai.
-   - `send-resources/queue-note.ts`: thứ gì vào notepad thì **sang máy khác**, kể cả việc **xoá**.
-     🔴 **Cách phát ngôn bắt buộc:** "grep không thấy consumer" **≠** "an toàn để đổi". Viết: _"đã verify trong `src/` và `tools/` không ai đọc key này; bản cài cũ trên máy người dùng và notepad trên server vẫn còn dữ liệu cũ."_
-3. **Sự thật đã đo về game** — `docs/session-handover.md` §2 "Measured facts about the live game" và §4 "Environment traps". Không suy diễn hành vi của game khi đã có số đo; chưa có số đo thì ghi CHƯA ĐO.
+   - `send-resources/queue-note.ts`: thứ gì vào notepad thì **sang máy khác**, kể cả việc **xoá**. 🔴 **Cách phát ngôn bắt buộc:** "grep không thấy consumer" **≠** "an toàn để đổi". Viết: _"đã verify trong `src/` và `tools/` không ai đọc key này; bản cài cũ trên máy người dùng và notepad trên server vẫn còn dữ liệu cũ."_
+3. **Sự thật đã đo về game** — `docs/backup/session-handover.md` §2 "Measured facts about the live game" và §4 "Environment traps" (từ 01/12 handover đầy đủ tới 29/11 nằm ở bản backup này; **mọi chỗ ghi "handover §N" trong prompt là mục của nó**; `docs/session-handover.md` giờ chỉ ghi việc tồn đọng). Không suy diễn hành vi của game khi đã có số đo; chưa có số đo thì ghi CHƯA ĐO.
 4. **Quyết định đã chốt** — handover §5 "Decisions already made — do not relitigate" và các mục "Cố ý giữ" trong plan (vd §2.D). Đề xuất ngược một quyết định đã chốt thì phải nói rõ là đang đề xuất đổi quyết định, không báo như defect.
 5. **Test đang phủ hành vi đó** — có/không, phủ nhánh nào.
 6. **Spec** — theo thứ tự ưu tiên dưới.
@@ -196,7 +195,7 @@ Không gộp thành "review kỹ đi". Pass nào không liên quan diff thì **g
 
 ### P9 — Tài liệu
 
-1. Plan (`docs/improvement-plan.md`, tiếng Việt) và handover (`docs/session-handover.md`, tiếng Anh) có mục cho thay đổi này chưa: yêu cầu nguyên văn, thay đổi kèm file, số test, số lần cố ý làm hỏng, lỗi của chính mình, CHƯA KIỂM CHỨNG, cần thử gì trên game.
+1. Plan (`docs/improvement-plan.md`, tiếng Việt) có mục cho thay đổi này chưa, và `docs/session-handover.md` (tiếng Anh, việc tồn đọng) đã cập nhật phần còn mở chưa: yêu cầu nguyên văn, thay đổi kèm file, số test, số lần cố ý làm hỏng, lỗi của chính mình, CHƯA KIỂM CHỨNG, cần thử gì trên game.
 2. Trạng thái commit trong tài liệu có còn đúng không ("chưa commit" mà đã commit — đã gặp ở §2.AL).
 3. README / `project-summary.md` lệch hiện trạng thì ghi là lệch, không tự sửa nếu không được yêu cầu.
 4. **Không chạy prettier trên `docs/`.**
@@ -260,7 +259,7 @@ Với **từng** finding, trả lời hết:
 - ⚠️ thiếu test nhánh lỗi · nhánh lỗi báo sai lý do · key chưa phân loại export · layout chưa đo trên game · thay đổi hành vi chưa ghi lại · trạng thái mất qua reload.
 - 💡 naming/readability · refactor trùng lặp · tối ưu nhỏ.
 
-**Tiêu chí duyệt:** không còn 🔴; mọi test mới có bằng chứng đỏ; `npm test` và `npm run typecheck` sạch với số file test đúng; hành vi UI có kế hoạch đo trên game; plan + handover có mục; **mọi pass đã chạy hoặc đã ghi rõ là bỏ**. Không chắc → hỏi người dùng.
+**Tiêu chí duyệt:** không còn 🔴; mọi test mới có bằng chứng đỏ; `npm test` và `npm run typecheck` sạch với số file test đúng; hành vi UI có kế hoạch đo trên game; plan có mục và `docs/session-handover.md` cập nhật việc còn mở; **mọi pass đã chạy hoặc đã ghi rõ là bỏ**. Không chắc → hỏi người dùng.
 
 ---
 
