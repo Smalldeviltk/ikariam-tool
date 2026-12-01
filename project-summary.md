@@ -94,7 +94,7 @@ Four kinds of evidence, in order of strength.
 
 - **Measured on the live game and recorded.** The old handover's §2 (`docs/backup/session-handover.md`) lists every fact measured on the real account (`s303-en`): request timings, the `text/html` JSON answers, the view-scoped model, the gross wine figure, the new port markup, the `selectvalue` city ids, the `.constructionSite` busy signal, the reload on a town switch, the menu entry's `expandable` class breaking the header, and more. Nothing there is re-derived from memory.
 - **Run on the game, per the user's reports and the bug-report files.** The Empire Overview board: a scan leaves all nine towns recorded with real buildings and wine figures that survive the reload. Shipments through the new port, the runner, the menu entry, build times and the 04/10 fixes: the user's verdict on 04/10 was "roughly ok" — a general verdict, not a per-item report. Auto Build: a lap on a second account (26–28/09), ten laps on a second computer (29/10, refused by the game until the notepad claim moved before the building is opened), one successful upgrade on 30/10. Auto Wine's Start on 02/11: nine towns scanned in 8.3 s, four shipments sailed. The notepad sync: one run, one computer. Pirate (11/11 bug report): captures sent as GET are accepted, and the tool's own capture answer carries the captcha form. Crawl Page and Research (25/11, one account, six towns): the board's max population, scientists' gold and satisfaction formulas match the game's figures part by part.
-- **1,197 unit tests in 41 files** (01/12/2026), most anchored to markup or strings copied from live captures, including the startup smoke test that boots Empire Overview end to end. Each round's new rules were checked by breaking them on purpose and watching the matching tests fail (the counts are in each plan section).
+- **1,225 unit tests in 44 files** (01/12/2026), most anchored to markup or strings copied from live captures, including the startup smoke test that boots Empire Overview end to end. Each round's new rules were checked by breaking them on purpose and watching the matching tests fail (the counts are in each plan section).
 - **Three independent sources agree on the cargo formula**: IkaEasy's `500 + 20 × level`, the captured shipyard text, and the game's own `transportConfig` (`maxCapacityPerTransport: 620`, `freighterCapacity: 53000`).
 
 **Never seen on the game:**
@@ -142,12 +142,12 @@ Still open: the town switch that does not land (M-Eretria four times on 30/10; o
 ## Status (01/12/2026)
 
 - `npm run typecheck` — green on both the base and the full-strict config
-- `npm run test` — **1,197 tests passing in 41 files**
-- `npm run build` — two userscripts + the extension; the user's last build is `dist/` of 30/11 13:30, after the last source commit, and it holds everything up to §2.AS (grepped userscript / extension: the §2.AS toast 1 / 1, `waitForRequestSlot` 3 / 3; Empire Overview `ikaBoardDataImportedAt` 1 / 1); not compared byte for byte with a fresh build
+- `npm run test` — **1,225 tests passing in 44 files** (28 added on 01/12 for the gaps the handover listed, plan §2.AT)
+- `npm run build` — two userscripts + the extension; the user's last build is `dist/` of 01/12 (extension 14:15, userscripts 15:08; the same sizes as the 30/11 13:30 build it replaced), after the last source commit, and it holds everything up to §2.AS (grepped userscript / extension: the §2.AS toast 1 / 1, `waitForRequestSlot` 3 / 3; Empire Overview `ikaBoardDataImportedAt` 1 / 1); not compared byte for byte with a fresh build
 - No `@ts-nocheck`, `@ts-ignore` or `@ts-expect-error` anywhere
 - `src/core/**` and `src/send-resources/**` pass **full strict mode**; `src/empire-overview/**` is held to the base config (see README, "Type strictness")
 - Prettier-clean, except five files that were off its format before the rule was applied and are left alone: `core/ikariam/http.test.ts`, `features/transport-buttons.test.ts`, `town-cache.test.ts`, and the two Vite configs in `build/`
-- `refactor` is the working branch; after `git fetch`, `origin/refactor` = `HEAD` = `df023e0`, 0 ahead / 0 behind (checked 01/12); the 01/12 documentation changes are not committed
+- `refactor` is the working branch; after `git fetch`, `origin/refactor` = `b7966e5` (checked 01/12; `c346fe6` and `b7966e5`, the 01/12 documentation changes, pushed); the 01/12 test round (plan §2.AT) is `8cde7d2` and the documents commit after it, not pushed
 
 ## Remaining work
 

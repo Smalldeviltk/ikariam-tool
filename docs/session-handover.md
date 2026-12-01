@@ -16,10 +16,10 @@ Last updated: 01/12/2026.
 
 | | |
 | --- | --- |
-| Git | After `git fetch`: `origin/refactor` = `HEAD` = `df023e0`, `git rev-list --left-right --count origin/refactor...HEAD` = `0 0`. §43 (Build's Start Timer refuses with nothing to build) is committed as `a796cf0` (code, 29/11 17:31) and `df023e0` (docs). **Not committed:** this file, `docs/backup/`, and the 01/12 line joining and content updates of `improvement-plan.md`, `README.md`, `project-summary.md`, and three lines of `docs/prompts/review-source-workflow.md` (its "handover §N" now means the backup; the handover's role in its checklist is the open items). |
+| Git | After `git fetch` (01/12, end of day): `origin/refactor` = `HEAD` = `b7966e5`, `git rev-list --left-right --count origin/refactor...HEAD` = `0 0`. §43 is `a796cf0` (code, 29/11 17:31) and `df023e0` (docs). Committed 01/12 at the user's request: `c346fe6` (the full handover moved to `docs/backup/`, this file as open items) and `b7966e5` (one line per paragraph in the docs, status brought to 01/12) — pushed 01/12 15:09 outside this session (the remote ref's reflog: "update by push"). The 01/12 test round (plan §2.AT — eight coverage gaps, 1197 → 1225 tests) is `8cde7d2`, its write-up in this file and the plan the commit after it; **neither pushed**. |
 | Stale lines in the old documents | Corrected 01/12 in `improvement-plan.md` (header, a Git (01/12) line, §2.AS, the order in §5), `project-summary.md` (dates, §2.AS, tests, `dist/`, git) and `README.md` (§2.AS, the handover's new role); the plan's §2.AS lines keep their old wording with a "lúc viết chưa commit; sau đó …" note, as the documents do; the header date, the summary's Status and the §5 order row were rewritten. **The backup is left unchanged on purpose** — its §0, §1 and §43 still say §43 is not committed and `dist/` is the 25/11 build. |
-| `dist/` | Built **30/11 13:30** (userscripts and `extension/page/*.js` 13:30:30), after the last source commit; not built in a session. Grepped userscript / extension: the §43 toast `no saved upgrade is in a town of this account` 1 / 1, `waitForRequestSlot` 3 / 3, `ikaToolLastRequestAt` 1 / 1; Empire Overview `ikaBoardDataImportedAt` 1 / 1. So it holds §41–§43. Not compared byte for byte. **Whether it is installed in the browser is not known.** |
-| Tests | 01/12: `npx vitest run` 41 files, 1197 passed; `npm run typecheck` (both `tsconfig.json` and `tsconfig.strict.json`) exit 0; `prettier --check` on `src` and `build` flags the same five files as before (three tests, two Vite configs); no `@ts-nocheck` / `@ts-ignore` / `@ts-expect-error` in `src` or `build` (grep: 0). |
+| `dist/` | Rebuilt **01/12** outside this session (extension 14:15:48, userscripts 15:08:40), after the last source commit (`a796cf0`, 29/11 17:31); the same byte sizes as the 30/11 13:30 build it replaced (302,918 / 540,035 / 274,435 / 504,790). Grepped userscript / extension: the §43 toast `no saved upgrade is in a town of this account` 1 / 1, `waitForRequestSlot` 3 / 3; Empire Overview `ikaBoardDataImportedAt` 1 / 1. So it holds §41–§43. The 01/12 round changed `build/build-extension.mjs` (a refactor, the manifest byte for byte the same) and tests only. Not compared byte for byte with a fresh build. **Whether it is installed in the browser is not known.** |
+| Tests | 01/12, after the test round (plan §2.AT): `npx vitest run` **44 files, 1225 passed** (41 / 1197 before it); `npm run typecheck` (both `tsconfig.json` and `tsconfig.strict.json`) exit 0; `prettier --check` on `src` and `build` flags the same five files as before (three tests, two Vite configs); no `@ts-nocheck` / `@ts-ignore` / `@ts-expect-error` in `src` or `build` (grep: 0). |
 | Data files on this checkout | `sample/` holds only `1`, `2` (network captures with a live token — never copy into tests), `dump.js`, `prompts/`, and two Page crawls of 25/11 (`…-10-08-19`, `…-10-09-25`). **No bug report, no Research crawl, no review report** (`sample/review-source/` absent); `tools/output/` absent. Anything below that needs one of those files needs the user to supply it again. |
 
 ---
@@ -71,6 +71,7 @@ Product defects that are known and open. Each is either waiting on a choice, or 
 | With `ikariam.model` absent at DOM ready, the production spans' wrapper is not installed and not retried (before §42 it threw) | Not fixed | §42 part 9 |
 | The `skippingOtherAccount` toast fires just before a `confirm()` and may be hidden by it; the Bug Report summary toast always runs to its 15 s cap | Not fixed | plan §2.I part 3 |
 | Storage keys no longer read and never deleted: `ikaWindowOpen_<id>`, `ikaQueueNoteMachine`; log lines stored before 22/10 are still HTML-escaped | Left as they are | §27, §30, §24 |
+| `features/barbarian.ts`: both observer branches call `annotate(…, true)`, so the label's other form, `ships (total)`, is never drawn (found writing its tests, 01/12) | Not changed: dead branch, behaviour as the user chose on 03/10 | plan §2.AT |
 | The 05/10 review's remaining 💡 items: action points read "N/undefined" past Town Hall level 65; a storage write failing after a successful shipment re-runs it; `TabLock` swallows a rejection; the IkaLogs setting loads a third-party script; time constants and magic numbers | Not re-verified since 05/10; the report (`sample/review-source/review-src-2026-10-04.md`) is not on this checkout | §7, §22 |
 
 ---
@@ -79,14 +80,7 @@ Product defects that are known and open. Each is either waiting on a choice, or 
 
 Checked 01/12 where marked.
 
-- Removing `runWhileMarkedBusy` from the `sendResource` handler turns no test red; "the same tab's hold is true mid-task" is untested. §37 part 7.
-- Crawl → Research refusing while a page is leaving: untested. §41 part 3.
-- `tools/collect-dom-report.js` — the coordinates strip and `actionRequestRotated` changes of §42: its test file passes but does not reach them; never run in a browser. §42.
-- `features/barbarian.ts` has no test file (checked 01/12: no `barbarian.test.ts`); `needingShip` and the Barbarian annotation are untested.
-- The movement-arrival notification hook (`updateTransportComplete` in `empire-overview/models/movement.ts`) has no test (checked 01/12: no `movement.test.ts`).
-- No test references `isMaxLevel`, `REDUCTION_BUILDING_MAX_PERCENT` or `winePressSavingPercent` (checked 01/12 with `grep` over `src/**/*.test.ts`).
-- `readGameCount` at four of its six call sites (units available, units on the move, idle ships, action points) has no test of its own. §38 part 8.
-- Nothing tests the extension manifest (`build/build-extension.mjs`); load it in Chrome after changing `writeManifest`. §4, §21.
+**None open.** The eight gaps listed here were closed on 01/12 (plan §2.AT): two were already covered by tests added on 27–28/11 (a break turned them red), six got tests, each seen red when the rule it pins was broken on purpose. What the tests cannot reach: `tools/collect-dom-report.js` has still never run in a browser, and the manifest's test checks the patterns, not that Chrome loads it (section B, row 6).
 
 ---
 
