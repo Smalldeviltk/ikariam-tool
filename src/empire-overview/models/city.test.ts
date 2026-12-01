@@ -91,6 +91,20 @@ describe("a town's figures from the game's data", () => {
     expect(city.getAvailableActions).toBe(5);
   });
 
+  it("reads the header's count with the game's thousands separator dropped", () => {
+    // Not a count a town reaches; it pins the separator-aware read, where a
+    // bare parseInt stopped at the comma.
+    const header = document.getElementById("js_GlobalMenu_maxActionPoints")!;
+    header.textContent = "1,024";
+    try {
+      const city = townWith();
+      city.updateCityDataFromAjax(CITY_ID, cityData({}));
+      expect(city.getAvailableActions).toBe(1024);
+    } finally {
+      header.textContent = "5";
+    }
+  });
+
   it(
     "REGRESSION: on s202 knows a tavern's serving from that server's own " +
       "table — only the first was searched, so the Wine Press's saving was " +
@@ -134,6 +148,32 @@ describe("a town's figures from the game's data", () => {
 
       expect(city.getResource(Constant.Resources.WINE).getConsumption).toBe(
         179,
+      );
+    },
+  );
+
+  it(
+    "takes the Wine Press off the tavern's serving at 1% a level, 50% at " +
+      "most, and reads the serving back the same way",
+    () => {
+      const tavern = Constant.BuildingData[Constant.Buildings.TAVERN];
+      // 933 is level 42's serving in the help table.
+      expect(tavern.wineUse[42]).toBe(933);
+      const city = townWith([
+        { building: "tavern", level: 42 },
+        { building: "vineyard", level: 60 },
+      ]);
+
+      city.updateCityDataFromAjax(CITY_ID, cityData({ wineSpendings: 933 }));
+
+      // A level 60 press saves 50%, not 60%.
+      expect(city.getResource(Constant.Resources.WINE).getConsumption).toBe(
+        466.5,
+      );
+      // Read back through the same capped saving: level 42 served.
+      expect(city.tavernlevel).toBe(42);
+      expect(city._getSatisfactionData.tavern.wineConsumption).toBe(
+        tavern.wineBonus[42],
       );
     },
   );

@@ -294,6 +294,36 @@ describe("town-switch probe", () => {
     expect(localStorage.getItem("ikaTownSwitchTest")).toBeNull();
     (window as any).ikaStop?.();
   });
+
+  it("with coordinates in the dropdown, picks another town and records its name as the breadcrumb shows it", () => {
+    // The game's "show coordinates" option: `title` reads "[42:97]  S-Clone1".
+    document.body.innerHTML =
+      `<div id="js_cityBread">W-Athens</div>` +
+      townDropdown(["[42:97]  W-Athens", "[42:98]  C-Thebes"]);
+    run();
+    let clicked = "";
+    document
+      .querySelectorAll("#dropDown_js_citySelectContainer a")
+      .forEach((a) =>
+        a.addEventListener(
+          "click",
+          () => void (clicked = a.getAttribute("title") ?? ""),
+        ),
+      );
+
+    (window as any).ikaTestTownSwitch();
+    expect(clicked).toBe("[42:98]  C-Thebes");
+    const pending = JSON.parse(localStorage.getItem("ikaTownSwitchTest")!);
+    expect(pending).toMatchObject({ before: "W-Athens", target: "C-Thebes" });
+    (window as any).ikaStop?.();
+
+    // The next paste, in the town it switched to: a success, not
+    // CHANGED-BUT-NOT-TO-TARGET.
+    delete (window as any).ikaReports;
+    document.body.innerHTML = `<div id="js_cityBread">C-Thebes</div>`;
+    expect(run().townSwitchTest.verdict).toBe("WORKS");
+    (window as any).ikaStop?.();
+  });
 });
 
 describe("Empire Overview store probe", () => {
@@ -494,6 +524,43 @@ describe("AJAX endpoint probe", () => {
     const result = await (window as any).ikaTestAjaxFetch();
 
     expect(result.error).toContain("NetworkError");
+    (window as any).ikaStop?.();
+  });
+
+  it("says whether the answer carries a new session token, comparing the answer's own", async () => {
+    /** One response whose `updateGlobalData` carries `token`, or none. */
+    function answerWith(token?: string) {
+      const payload: Record<string, unknown> = {
+        backgroundData: { id: 297034, position: [] },
+      };
+      if (token !== undefined) payload.actionRequest = token;
+      return async () => ({
+        status: 200,
+        headers: { get: () => "application/json" },
+        text: async () => JSON.stringify([["updateGlobalData", payload]]),
+      });
+    }
+    run();
+
+    fetchMock.mockImplementationOnce(
+      answerWith("0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"),
+    );
+    expect(
+      (await (window as any).ikaTestAjaxFetch()).actionRequestRotated,
+    ).toBe(true);
+
+    // The token this probe sent: the model's.
+    fetchMock.mockImplementationOnce(
+      answerWith("5e6cc2784134cdbd3e916598189ea410"),
+    );
+    expect(
+      (await (window as any).ikaTestAjaxFetch()).actionRequestRotated,
+    ).toBe(false);
+
+    fetchMock.mockImplementationOnce(answerWith());
+    expect(
+      (await (window as any).ikaTestAjaxFetch()).actionRequestRotated,
+    ).toBeNull();
     (window as any).ikaStop?.();
   });
 

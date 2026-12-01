@@ -1180,6 +1180,60 @@ describe("Empire Overview startup", () => {
       },
     );
 
+    it("reads the units a barracks has past a thousand, separator dropped", async () => {
+      await boot();
+      const { database } = await import("./database");
+      const { events } = await import("./events");
+
+      events("ajaxResponse").pub([
+        townData(297034),
+        ["changeView", ["barracks", ""]],
+        [
+          "updateTemplateData",
+          {
+            js_barracksUnitClass0: { class: "unitinfo slinger" },
+            js_barracksUnitUnitsAvailable0: { text: "1,234" },
+          },
+        ],
+      ]);
+
+      expect(
+        database.getCityFromId(297034).military.getUnits.getUnit("slinger"),
+      ).toBe(1234);
+    });
+
+    it("reads the units of an army on the move past a thousand, separator dropped", async () => {
+      await boot();
+      const { database } = await import("./database");
+      const { events } = await import("./events");
+      const row = "js_MilitaryMovementsEventRow7";
+
+      events("ajaxResponse").pub([
+        townData(297034),
+        ["changeView", ["militaryAdvisor", ""]],
+        [
+          "updateTemplateData",
+          {
+            [row]: { class: "own" },
+            [`${row}ArrivalTime`]: {
+              countdown: { enddate: Math.floor(Date.now() / 1000) + 3600 },
+            },
+            [`${row}OriginLink`]: { href: "?view=island&cityId=297034" },
+            [`${row}TargetLink`]: { href: "?view=island&cityId=297035" },
+            [`${row}MissionIcon`]: { class: "mission deployarmy" },
+            [`${row}Mission`]: { class: "arrow_right_green" },
+            [`${row}UnitDetails`]: {
+              appendElement: [{ class: "unit slinger", text: "1,234" }],
+            },
+          },
+        ],
+      ]);
+
+      const movements = database.getGlobalData.fleetMovements;
+      expect(movements).toHaveLength(1);
+      expect(movements[0]._military.getUnit("slinger")).toBe(1234);
+    });
+
     it(
       "REGRESSION: a fetched town does not become the board's current " +
         "town - after a scan the board took the last town scanned for the " +

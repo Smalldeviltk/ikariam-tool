@@ -11,6 +11,8 @@ import {
   modelResource,
   modelWineConsumption,
   modelWineProduction,
+  REDUCTION_BUILDING_MAX_PERCENT,
+  reductionBuildingPercent,
   winePressLevel,
 } from "./model";
 
@@ -208,6 +210,30 @@ describe("the Wine Press", () => {
     document.body.innerHTML = press(40);
     delete (window as any).ikariam;
     expect(modelWineConsumption()).toBeNull();
+  });
+
+  it(
+    "saves at most 50% past level 50 — the help page's \"up to a maximum " +
+      'of 50%"',
+    () => {
+      document.body.innerHTML = press(60);
+      installModel({ wineSpendings: 1000 });
+      expect(modelWineConsumption()).toBe(500);
+    },
+  );
+});
+
+describe("a reduction building's percentage", () => {
+  it("is one percent per level, from 0 up to the 50% cap", () => {
+    expect(REDUCTION_BUILDING_MAX_PERCENT).toBe(50);
+    expect(reductionBuildingPercent(0)).toBe(0);
+    expect(reductionBuildingPercent(17)).toBe(17);
+    expect(reductionBuildingPercent(50)).toBe(50);
+    expect(reductionBuildingPercent(64)).toBe(50);
+  });
+
+  it("is never negative, whatever level is read", () => {
+    expect(reductionBuildingPercent(-3)).toBe(0);
   });
 });
 

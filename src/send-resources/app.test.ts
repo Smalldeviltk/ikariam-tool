@@ -5098,4 +5098,43 @@ describe("the notepad sync and the runner", () => {
       expect(localStorage.getItem(RUNNER_BUSY_STORAGE_KEY)).not.toBeNull();
     },
   );
+
+  it(
+    "this tab's own task holds the notepad sync and Pirate even after it " +
+      "outlasts its busy mark",
+    async () => {
+      // A shipment that never finishes: the runner stays on it.
+      vi.doMock("./features/send-resources", async (importOriginal) => ({
+        ...(await importOriginal<typeof import("./features/send-resources")>()),
+        handleSendResource: () => new Promise(() => {}),
+      }));
+      try {
+        const hold = await startAndTakeHold();
+        const state = await appState();
+        expect(hold()).toBe(false);
+        expect(pirateCapture.holdCheck!()).toBe(false);
+
+        state.getState().queue.push({
+          type: "sendResource",
+          data: {
+            origin: "0",
+            destination: "1",
+            resource: "wood",
+            amount: 100,
+            reserve: 0,
+          },
+        });
+        await actions["queue.toggle"](document.body);
+        await vi.advanceTimersByTimeAsync(2000);
+        // The mark lapses after two minutes; the task is still under way.
+        await vi.advanceTimersByTimeAsync(3 * 60 * 1000);
+        expect(state.isRunnerBusyInAnyTab()).toBe(false);
+
+        expect(hold()).toBe(true);
+        expect(pirateCapture.holdCheck!()).toBe(true);
+      } finally {
+        vi.doUnmock("./features/send-resources");
+      }
+    },
+  );
 });

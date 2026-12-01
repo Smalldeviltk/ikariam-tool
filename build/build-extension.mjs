@@ -104,8 +104,13 @@ async function buildEntry({ name, input, version }, first) {
   console.log(`  built ${name}.js`);
 }
 
-function writeManifest() {
-  const manifest = {
+/**
+ * The manifest the extension ships, as an object. Exported so its test can
+ * check the match patterns without building anything: one pattern Chrome
+ * refuses and it loads none of the extension.
+ */
+export function extensionManifest() {
+  return {
     manifest_version: 3,
     name: "Ikariam Tools -VN-",
     version: versions.extension,
@@ -128,7 +133,10 @@ function writeManifest() {
     // The injected <script> tags fetch these, so they must be reachable.
     web_accessible_resources: [{ resources: ["page/*.js"], matches: MATCHES }],
   };
+}
 
+function writeManifest() {
+  const manifest = extensionManifest();
   mkdirSync(outDir, { recursive: true });
   writeFileSync(
     resolve(outDir, "manifest.json"),

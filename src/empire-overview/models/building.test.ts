@@ -213,6 +213,86 @@ describe("Building.getUpgradeCost time", () => {
   });
 });
 
+describe("Building.getUpgradeCost resources", () => {
+  /** A town holding the given buildings, by name -> level. */
+  function townWith(levels: Record<string, number>) {
+    return {
+      getResource: () => ({ getCurrent: 1e9 }),
+      getBuildingFromName: (name: string) =>
+        name in levels ? { getLevel: levels[name] } : null,
+    };
+  }
+
+  function woodCost(levels: Record<string, number>): number {
+    const building = new Building(townWith(levels), 3);
+    building._name = "port";
+    building._level = 1;
+    return building.getUpgradeCost.wood;
+  }
+
+  /** The port's level-2 wood in the game's help table, before any discount. */
+  let baseWood: number;
+
+  beforeEach(() => {
+    localStorage.clear();
+    baseWood = Constant.BuildingData.port.wood[1];
+    database._globalData = {
+      getGovernmentType: "Anarchy",
+      getResearchTopicLevel: () => 0,
+    };
+  });
+
+  it("takes 1% per Carpenter level off the wood, up to 50%", () => {
+    expect(woodCost({})).toBe(baseWood);
+    expect(woodCost({ carpentering: 10 })).toBe(Math.round(baseWood * 0.9));
+    expect(woodCost({ carpentering: 50 })).toBe(Math.round(baseWood * 0.5));
+    expect(woodCost({ carpentering: 60 })).toBe(Math.round(baseWood * 0.5));
+  });
+
+  it(
+    "adds the three researches' 14% to the Carpenter's capped 50%, taken " +
+      "off once: 64% at most",
+    () => {
+      database._globalData.getResearchTopicLevel = () => 1;
+      expect(woodCost({ carpentering: 60 })).toBe(Math.round(baseWood * 0.36));
+    },
+  );
+});
+
+describe("Building.isMaxLevel", () => {
+  /** A building of the given kind and level in a town with plenty of everything. */
+  function building(name: string, level: number): any {
+    const result = makeBuilding();
+    result._name = name;
+    result._level = level;
+    return result;
+  }
+
+  beforeEach(() => {
+    database._globalData = {
+      getGovernmentType: "Anarchy",
+      getResearchTopicLevel: () => 0,
+    };
+  });
+
+  it("is reached at the level where the help page says the effect stops", () => {
+    expect(Constant.BuildingData.carpentering.maxLevel).toBe(50);
+    expect(building("carpentering", 49).isMaxLevel).toBe(false);
+    expect(building("carpentering", 50).isMaxLevel).toBe(true);
+    expect(building("carpentering", 61).isMaxLevel).toBe(true);
+  });
+
+  it("is never reached by a building whose help page names no end", () => {
+    expect(Constant.BuildingData.warehouse.maxLevel).toBe(0);
+    expect(building("warehouse", 90).isMaxLevel).toBe(false);
+  });
+
+  it("greys the building out: not upgradable at its max, whatever is in store", () => {
+    expect(building("carpentering", 49).isUpgradable).toBe(true);
+    expect(building("carpentering", 50).isUpgradable).toBe(false);
+  });
+});
+
 describe("the desktop notification when a building finishes", () => {
   const shown: { title: string; body?: string }[] = [];
 

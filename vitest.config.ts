@@ -14,7 +14,7 @@ export default defineConfig({
     // must exist for the units under test. happy-dom is used over jsdom purely
     // because it starts faster.
     environment: "happy-dom",
-    include: ["src/**/*.test.ts", "tools/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "tools/**/*.test.ts", "build/**/*.test.ts"],
     restoreMocks: true,
   },
 });
