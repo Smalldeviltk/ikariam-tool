@@ -6,7 +6,7 @@ import {
   includeServers,
   rootDir,
   versions,
-} from "./shared";
+} from "./shared.ts";
 
 /**
  * Send Resources V2.

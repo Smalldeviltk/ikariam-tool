@@ -6,7 +6,7 @@ import {
   includeServers,
   rootDir,
   versions,
-} from "./shared";
+} from "./shared.ts";
 
 /**
  * Keep the original's two `@require` URLs, in this order — jQuery UI patches

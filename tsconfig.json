@@ -29,6 +29,9 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "resolveJsonModule": true,
+    // The Vite configs import `./shared.ts` with its extension, which Vite's
+    // native config loader needs; allowed because nothing is emitted.
+    "allowImportingTsExtensions": true,
     "noEmit": true,
 
     "paths": {

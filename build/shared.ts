@@ -1,7 +1,7 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import versions from "./versions.json";
+import versions from "./versions.json" with { type: "json" };
 
 const here = dirname(fileURLToPath(import.meta.url));
 
