@@ -4,6 +4,11 @@
  * The game does not expose these numbers in any stable place, so the original
  * measured them once via the "Calibrate Cargo" button and cached the result in
  * localStorage. Both measurement sources and both fallbacks are preserved.
+ *
+ * Kept per account (`ikaPerShipCapacity`, `ikaFreighterCapacity` in the
+ * account store): it is that account's cargo research, and one browser plays
+ * several accounts. The original's browser-wide flags are still read, for an
+ * account that has not calibrated since — then the base capacity.
  */
 
 import { qs, qsa } from "@core/dom";
@@ -12,7 +17,8 @@ import { SEL } from "@core/ikariam/selectors";
 import { writeToConsole } from "@core/logger";
 import { showToast } from "@core/ui/window";
 import { SHIP_CAPACITY } from "./messages";
-import { FLAG, getFlag, setFlag } from "./state";
+import { FLAG, getFlag, getState, setFlag } from "./state";
+import type { Store } from "@core/storage";
 
 /** Merchant ship capacity at research level 0. */
 const BASE_MERCHANT_CAPACITY = 500;
@@ -22,17 +28,64 @@ const MERCHANT_CAPACITY_PER_LEVEL = 20;
 const BASE_FREIGHTER_CAPACITY = 50000;
 const FREIGHTER_CAPACITY_PER_LEVEL = 500;
 
-function readCalibrated(key: string, fallback: number): number {
-  const saved = parseInt(getFlag(key) ?? "0", 10);
-  return Number.isFinite(saved) && saved > 0 ? saved : fallback;
+/** Where each capacity is kept for the account on this page. */
+const ACCOUNT_KEY = {
+  perShip: "ikaPerShipCapacity",
+  freighter: "ikaFreighterCapacity",
+} as const;
+
+/** This page's account store; null before the state is set up. */
+function accountStore(): Store | null {
+  try {
+    return getState().account;
+  } catch {
+    return null;
+  }
+}
+
+function positive(raw: string | null): number | null {
+  const value = parseInt(raw ?? "0", 10);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** The account's own figure, else the browser-wide one, else `fallback`. */
+function readCalibrated(
+  accountKey: string,
+  browserFlag: string,
+  fallback: number,
+): number {
+  return (
+    positive(accountStore()?.get(accountKey) ?? null) ??
+    positive(getFlag(browserFlag)) ??
+    fallback
+  );
+}
+
+/** Kept for this account; browser-wide only before the state is set up. */
+function saveCalibrated(
+  accountKey: string,
+  browserFlag: string,
+  value: number,
+): void {
+  const store = accountStore();
+  if (store) store.set(accountKey, String(value));
+  else setFlag(browserFlag, value);
 }
 
 export function getPerShipCapacity(): number {
-  return readCalibrated(FLAG.perShipCapacity, BASE_MERCHANT_CAPACITY);
+  return readCalibrated(
+    ACCOUNT_KEY.perShip,
+    FLAG.perShipCapacity,
+    BASE_MERCHANT_CAPACITY,
+  );
 }
 
 export function getFreighterCapacity(): number {
-  return readCalibrated(FLAG.freighterCapacity, BASE_FREIGHTER_CAPACITY);
+  return readCalibrated(
+    ACCOUNT_KEY.freighter,
+    FLAG.freighterCapacity,
+    BASE_FREIGHTER_CAPACITY,
+  );
 }
 
 export interface UpgradeInfo {
@@ -137,8 +190,15 @@ export function calibrateShipCapacity(): void {
     writeToConsole("warn", "Could not parse the shipyard DOM:", e);
   }
 
-  if (perShip) setFlag(FLAG.perShipCapacity, perShip);
-  if (freighterCapacity) setFlag(FLAG.freighterCapacity, freighterCapacity);
+  if (perShip)
+    saveCalibrated(ACCOUNT_KEY.perShip, FLAG.perShipCapacity, perShip);
+  if (freighterCapacity) {
+    saveCalibrated(
+      ACCOUNT_KEY.freighter,
+      FLAG.freighterCapacity,
+      freighterCapacity,
+    );
+  }
 
   if (perShip || freighterCapacity) {
     showToast(

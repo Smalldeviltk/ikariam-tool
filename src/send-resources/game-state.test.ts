@@ -3,6 +3,7 @@ import {
   getActionPoints,
   getFreeShips,
   readCurrentStock,
+  readBoardWineAtSea,
   readStoredStock,
 } from "./game-state";
 
@@ -156,5 +157,60 @@ describe("readStoredStock", () => {
     expect(readStoredStock("tester", "297034", "wood")).toBeNull();
     saveEmpireCities("tester", null);
     expect(readStoredStock("tester", "297034", "wood")).toBeNull();
+  });
+});
+
+describe("readBoardWineAtSea", () => {
+  /** Empire Overview's saved account data, as `JSON.stringify(database._globalData)`. */
+  function saveFleets(account: string, fleets: unknown[]): void {
+    localStorage.setItem(
+      `***${account}***globalData`,
+      JSON.stringify({ fleetMovements: fleets }),
+    );
+  }
+
+  beforeEach(() => localStorage.clear());
+
+  it("adds the wine of every fleet still on its way to that town", () => {
+    const now = 1_700_000_000_000;
+    saveFleets("tester", [
+      {
+        _targetCityId: 297035,
+        _arrivalTime: now + 60_000,
+        _resources: { wine: 3000 },
+      },
+      {
+        _targetCityId: 297035,
+        _arrivalTime: now + 90_000,
+        _resources: { wine: 500, wood: 9 },
+      },
+      // Landed already.
+      {
+        _targetCityId: 297035,
+        _arrivalTime: now - 1,
+        _resources: { wine: 9999 },
+      },
+      // Another town, and no wine aboard.
+      {
+        _targetCityId: 297036,
+        _arrivalTime: now + 60_000,
+        _resources: { wine: 700 },
+      },
+      {
+        _targetCityId: 297035,
+        _arrivalTime: now + 60_000,
+        _resources: { wood: 400 },
+      },
+      null,
+    ]);
+    expect(readBoardWineAtSea("tester", "297035", now)).toBe(3500);
+  });
+
+  it("knows nothing when the board saved no fleets, or something broken", () => {
+    expect(readBoardWineAtSea("tester", "297035")).toBe(0);
+    localStorage.setItem("***tester***globalData", "{not json");
+    expect(readBoardWineAtSea("tester", "297035")).toBe(0);
+    localStorage.setItem("***tester***globalData", '{"fleetMovements":"x"}');
+    expect(readBoardWineAtSea("tester", "297035")).toBe(0);
   });
 });

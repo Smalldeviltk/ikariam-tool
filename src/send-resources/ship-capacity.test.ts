@@ -5,6 +5,7 @@ import {
   getPerShipCapacity,
   parseUpgradeDesc,
 } from "./ship-capacity";
+import { initState } from "./state";
 
 /**
  * Verbatim `.upgrade_desc` text from a live shipyard
@@ -116,5 +117,39 @@ describe("calibrateShipCapacity", () => {
     calibrateShipCapacity();
     expect(getPerShipCapacity()).toBe(500);
     expect(getFreighterCapacity()).toBe(50000);
+  });
+});
+
+describe("cargo per account", () => {
+  it(
+    "REGRESSION: keeps a calibration for the account that made it - one " +
+      "browser-wide figure gave every account the last one calibrated",
+    () => {
+      initState("tester");
+      document.body.innerHTML = shipyard(MERCHANT_DESC, FREIGHTER_DESC);
+      calibrateShipCapacity();
+
+      expect(getPerShipCapacity()).toBe(620);
+      expect(getFreighterCapacity()).toBe(53000);
+      expect(localStorage.getItem("testerikaPerShipCapacity")).toBe("620");
+      expect(localStorage.getItem("testerikaFreighterCapacity")).toBe("53000");
+      expect(localStorage.getItem("ika_perShipCapacity")).toBeNull();
+
+      // Another account on the same browser: not this one's research.
+      initState("other");
+      expect(getPerShipCapacity()).toBe(500);
+      expect(getFreighterCapacity()).toBe(50000);
+    },
+  );
+
+  it("reads the old browser-wide figure for an account that has not calibrated since", () => {
+    localStorage.setItem("ika_perShipCapacity", "600");
+    localStorage.setItem("ika_freighterCapacity", "52000");
+    initState("tester");
+    expect(getPerShipCapacity()).toBe(600);
+    expect(getFreighterCapacity()).toBe(52000);
+
+    localStorage.setItem("testerikaPerShipCapacity", "640");
+    expect(getPerShipCapacity()).toBe(640);
   });
 });

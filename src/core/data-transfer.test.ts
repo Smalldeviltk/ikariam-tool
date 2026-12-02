@@ -77,6 +77,16 @@ describe("classifyKey", () => {
     });
   });
 
+  it("keeps an account's cargo with its settings", () => {
+    for (const suffix of ["ikaPerShipCapacity", "ikaFreighterCapacity"]) {
+      expect(classifyKey(`${ACCOUNT}${suffix}`)).toMatchObject({
+        group: "config",
+        account: ACCOUNT,
+        suffix,
+      });
+    }
+  });
+
   it("recognises the Empire Overview *** scheme", () => {
     expect(classifyKey(`***${ACCOUNT}***settings`)).toMatchObject({
       group: "config",

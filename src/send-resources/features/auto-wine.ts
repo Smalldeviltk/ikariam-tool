@@ -17,7 +17,11 @@ import { logInfo } from "@core/logger";
 import { getCurrentTownName } from "@core/ikariam/globals";
 import { SEL } from "@core/ikariam/selectors";
 import { showToast } from "@core/ui/window";
-import { parseAmount, readCurrentWine } from "../game-state";
+import {
+  parseAmount,
+  readBoardWineAtSea,
+  readCurrentWine,
+} from "../game-state";
 import { AUTO_WINE } from "../messages";
 import { getTownList, getTownNameFromList, townCityId } from "../navigation";
 import { getPerShipCapacity } from "../ship-capacity";
@@ -150,6 +154,21 @@ function netWineNeed(
 }
 
 /**
+ * Wine on its way to a town: the larger of what this tool noted sending
+ * (`wineAtSeaFor`) and what the Empire Overview board saw at sea
+ * (`readBoardWineAtSea`, shipments sent by hand included). The larger, not
+ * the sum: the board sees the tool's shipments too, so adding the two would
+ * count those twice. It may count too little — a tool shipment the board has
+ * not seen yet, beside a hand one it has — never twice.
+ */
+export function wineAtSeaTo(cityId: string): number {
+  return Math.max(
+    wineAtSeaFor(cityId),
+    readBoardWineAtSea(getState().accountName, cityId),
+  );
+}
+
+/**
  * Join the configured receivers with the best figures available.
  *
  * Three sources, in descending order of freshness:
@@ -168,9 +187,9 @@ function netWineNeed(
  * (`recordRouteSeconds`), so the plan counts the wine drunk on the way. A
  * route never shipped yet has no time, and nothing is counted for it.
  *
- * Wine this tool sent that has not landed yet is added to the stock
- * (`wineAtSeaFor`): the stock does not show it before it lands, and the
- * next plan sent that town its share a second time.
+ * Wine on its way that has not landed yet is added to the stock
+ * (`wineAtSeaTo`): the stock does not show it before it lands, and the next
+ * plan sent that town its share a second time.
  */
 export function buildWineTowns(
   receivers: readonly WineReceiver[],
@@ -188,7 +207,7 @@ export function buildWineTowns(
     const need = netWineNeed(receiver, measured);
     if (need <= 0) continue;
     const toCityId = townCityId(receiver.townNumber);
-    const atSea = toCityId === null ? 0 : wineAtSeaFor(toCityId);
+    const atSea = toCityId === null ? 0 : wineAtSeaTo(toCityId);
     const town: WineTown = {
       townNumber: receiver.townNumber,
       townName,
@@ -452,8 +471,10 @@ export function csvCell(value: string): string {
  * towns that need no wine included — in the town list's order. `stock` and
  * `consume` are the figures Auto Wine plans with: the measured stock, and
  * what the town drinks an hour less what its island makes, or its saved
- * Wine/h when nothing is measured; 0 when that is not above 0. A town with no
- * measured stock has the cell empty: written as 0, `tools/wine-transport.js`
+ * Wine/h when nothing is measured; 0 when that is not above 0. A measured
+ * stock includes the wine on its way to the town (`wineAtSeaTo`), as Auto
+ * Wine counts it, so the split across accounts does not send it again. A
+ * town with no measured stock has the cell empty: written as 0, `tools/wine-transport.js`
  * took it for an empty store and gave it a large share. A name holding a
  * comma or a double quote is quoted (`csvCell`), so it stays one cell.
  * `maxSupply` is what the source can spare — its stock less one hour of its
@@ -476,7 +497,9 @@ export function buildWineCsv(
         (entry) => entry.townNumber === townNumber,
       ) ?? { townNumber, winePerHour: "0" };
       const consume = Math.max(0, netWineNeed(receiver, measured));
-      const stock = measured ? String(Math.round(measured.stock)) : "";
+      const cityId = townCityId(townNumber);
+      const atSea = cityId === null ? 0 : wineAtSeaTo(cityId);
+      const stock = measured ? String(Math.round(measured.stock + atSea)) : "";
       return (
         `${csvCell(accountName)}, ${csvCell(town.townName.trim())}    , ` +
         `${stock}    , ${Math.round(consume)}    , ${maxSupply}`

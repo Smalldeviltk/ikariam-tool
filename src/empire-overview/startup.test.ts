@@ -323,6 +323,39 @@ describe("Empire Overview startup", () => {
   );
 
   it(
+    "saves the fleets it sees at sea where Send Resources reads the wine " +
+      "on its way to a town",
+    async () => {
+      await boot();
+      const { database } = await import("./database");
+      const { Movement } = await import("./models/movement");
+      database.getGlobalData.addFleetMovement(
+        new Movement({
+          _id: 7001,
+          _originCityId: 297034,
+          _targetCityId: 297035,
+          _arrivalTime: Date.now() + 3_600_000,
+          _mission: "transport",
+          _resources: {
+            gold: 0,
+            wood: 0,
+            wine: 2500,
+            marble: 0,
+            glass: 0,
+            sulfur: 0,
+          },
+        }),
+      );
+      database.Save();
+
+      const { readBoardWineAtSea } =
+        await import("../send-resources/game-state");
+      expect(readBoardWineAtSea("Smalldevil", "297035")).toBe(2500);
+      expect(readBoardWineAtSea("Smalldevil", "297034")).toBe(0);
+    },
+  );
+
+  it(
     "marks a town it makes from nothing as unmeasured, until the game gives " +
       "a figure; a saved town keeps its figures",
     async () => {

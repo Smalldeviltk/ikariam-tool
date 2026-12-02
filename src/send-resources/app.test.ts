@@ -1573,6 +1573,121 @@ describe("Auto Wine", () => {
         expect(state.isAutoStart()).toBe(true);
       },
     );
+
+    describe("across a reload", () => {
+      const KEPT_KEY = "testerikaKeptWineImport";
+
+      afterEach(() => sessionStorage.clear());
+
+      it(
+        "REGRESSION: keeps the file while its scan runs, and forgets it " +
+          "after - a walking scan's reload lost the file held in memory",
+        async () => {
+          const state = await startWithSource([]);
+          const keptDuringScan: unknown[] = [];
+          scanBuildings.mockImplementationOnce(async () => {
+            keptDuringScan.push(
+              JSON.parse(sessionStorage.getItem(KEPT_KEY)!).file.account,
+            );
+            document.body.insertAdjacentHTML("beforeend", BOARD_AFTER_SCAN);
+            return true;
+          });
+          const picker = pickFile(transportFile("tester"));
+          try {
+            await actions["wine.import"](document.body);
+            await vi.waitFor(() => expect(queuedWine(state)).toHaveLength(1));
+          } finally {
+            picker.mockRestore();
+          }
+
+          expect(keptDuringScan).toEqual(["tester"]);
+          expect(sessionStorage.getItem(KEPT_KEY)).toBeNull();
+        },
+      );
+
+      it("uses the kept file on the next press, without asking for it again", async () => {
+        const state = await startWithSource([]);
+        sessionStorage.setItem(
+          KEPT_KEY,
+          JSON.stringify({
+            file: JSON.parse(transportFile("tester")),
+            savedAt: Date.now(),
+          }),
+        );
+        const picker = pickFile(transportFile("tester"));
+        try {
+          await actions["wine.import"](document.body);
+          await vi.waitFor(() => expect(queuedWine(state)).toHaveLength(1));
+          expect(picker).not.toHaveBeenCalled();
+        } finally {
+          picker.mockRestore();
+        }
+        expect(showToast).toHaveBeenCalledWith(
+          AUTO_WINE.importKeptFile("tester"),
+        );
+      });
+
+      it(
+        "starts the kept file's five minutes again when the walk it waited " +
+          "on finishes - a long walk used them up",
+        async () => {
+          sessionStorage.setItem(
+            KEPT_KEY,
+            JSON.stringify({
+              file: JSON.parse(transportFile("tester")),
+              savedAt: Date.now() - 4 * 60_000,
+            }),
+          );
+          // The walk's last town: this page finishes it.
+          sessionStorage.setItem(
+            "testerikaWalkScan",
+            JSON.stringify({
+              next: 1,
+              limit: 1,
+              visited: 0,
+              failed: [],
+              savedAt: Date.now(),
+            }),
+          );
+          const state = await startWithSource([]);
+          await vi.advanceTimersByTimeAsync(2_000);
+          // Past the first five minutes, within the new ones.
+          await vi.advanceTimersByTimeAsync(2 * 60_000);
+
+          const picker = pickFile(transportFile("tester"));
+          try {
+            await actions["wine.import"](document.body);
+            await vi.waitFor(() => expect(queuedWine(state)).toHaveLength(1));
+            expect(picker).not.toHaveBeenCalled();
+          } finally {
+            picker.mockRestore();
+          }
+        },
+      );
+
+      it("asks for the file again when the kept one is over five minutes old", async () => {
+        const state = await startWithSource([]);
+        sessionStorage.setItem(
+          KEPT_KEY,
+          JSON.stringify({
+            file: JSON.parse(transportFile("tester")),
+            savedAt: Date.now() - 5 * 60_000 - 1,
+          }),
+        );
+        const picker = pickFile(transportFile("tester"));
+        try {
+          await actions["wine.import"](document.body);
+          expect(picker).toHaveBeenCalledTimes(1);
+          await vi.waitFor(() => expect(queuedWine(state)).toHaveLength(1));
+        } finally {
+          picker.mockRestore();
+        }
+        expect(showToast).not.toHaveBeenCalledWith(
+          AUTO_WINE.importKeptFile("tester"),
+        );
+        expect(sessionStorage.getItem(KEPT_KEY)).toBeNull();
+      });
+    });
   });
 
   describe("Crawl with Wine picked", () => {
@@ -3155,7 +3270,13 @@ describe("the Auto Build settings dialog", () => {
       "M-Corinth": [[9, "Academy 8"]],
     };
 
-    async function openDialog(queues = DEFAULT_QUEUES): Promise<void> {
+    async function openDialog(
+      queues = DEFAULT_QUEUES,
+      {
+        frame = false,
+        titleShown = true,
+      }: { frame?: boolean; titleShown?: boolean } = {},
+    ): Promise<void> {
       await startWith({});
       localStorage.setItem(
         "listAutoBuild",
@@ -3173,10 +3294,14 @@ describe("the Auto Build settings dialog", () => {
         ]),
       );
       document.body.insertAdjacentHTML("beforeend", DROPDOWN + CITY_VIEW);
-      const createPopup = (id: string, _title: string, html: string) =>
+      // With `frame`, shaped like the game's: the title outside the content.
+      const createPopup = (id: string, title: string, html: string) =>
         document.body.insertAdjacentHTML(
           "beforeend",
-          `<div id="${id}">${html}</div>`,
+          frame
+            ? `<div id="${id}" class="popupMessage"><div class="popupHeader"><span class="popupTitle">${titleShown ? title : "Settings"}</span></div>` +
+                `<div class="popupContent">${html}</div></div>`
+            : `<div id="${id}">${html}</div>`,
         );
       Object.assign(window, { ikariam: { createPopup } });
       try {
@@ -3204,6 +3329,96 @@ describe("the Auto Build settings dialog", () => {
 
     beforeEach(() => {
       fetchTownSlots.mockReset();
+    });
+
+    it(
+      "REGRESSION: titles the popup with the town picked in the dropdown - " +
+        "it stayed on the town the dialog opened on",
+      async () => {
+        fetchTownSlots.mockResolvedValue([slotState(9, "Academy", 7)]);
+        await openDialog(DEFAULT_QUEUES, { frame: true });
+        const title = () => document.querySelector(".popupTitle")!.textContent;
+        expect(title()).toBe("W-Athens");
+
+        pickTown("1");
+        expect(title()).toBe("M-Corinth");
+        // The same name inside the dialog's own content is left alone.
+        const select = document.querySelector<HTMLSelectElement>(TOWN_SELECT)!;
+        expect(
+          Array.from(select.options).find((option) => option.value === "0")
+            ?.textContent,
+        ).toBe("W-Athens");
+
+        pickTown("0");
+        expect(title()).toBe("W-Athens");
+      },
+    );
+
+    it("renames nothing in the dialog when the frame does not show the title as given", async () => {
+      fetchTownSlots.mockResolvedValue([slotState(9, "Academy", 7)]);
+      await openDialog(DEFAULT_QUEUES, { frame: true, titleShown: false });
+      const optionTexts = () =>
+        Array.from(
+          document.querySelectorAll<HTMLOptionElement>(`${TOWN_SELECT} option`),
+        ).map((option) => option.textContent);
+      const before = optionTexts();
+
+      pickTown("1");
+      pickTown("0");
+
+      expect(optionTexts()).toEqual(before);
+      expect(document.querySelector(".popupTitle")!.textContent).toBe(
+        "Settings",
+      );
+    });
+
+    describe("with the town on screen missing from the town list", () => {
+      beforeEach(() => {
+        document.querySelector("#js_cityBread")!.textContent = "X-Unlisted";
+      });
+
+      it(
+        "REGRESSION: lists that town first, picked - the dropdown showed " +
+          "the first town while the table showed the open one",
+        async () => {
+          fetchTownSlots.mockResolvedValue([slotState(9, "Academy", 7)]);
+          await openDialog({
+            ...DEFAULT_QUEUES,
+            "X-Unlisted": [[5, "Warehouse 26"]],
+          });
+
+          const select =
+            document.querySelector<HTMLSelectElement>(TOWN_SELECT)!;
+          expect(select.value).toBe("openTown");
+          expect(select.selectedOptions[0].textContent).toBe(
+            "X-Unlisted (on screen, not in the list)",
+          );
+          expect(queueCells()[0].dataset.ikaTownCell).toBe("X-Unlisted");
+
+          // The first real town is a change like any other.
+          pickTown("0");
+          await vi.waitFor(() =>
+            expect(queueCells()[0].dataset.ikaTownCell).toBe("W-Athens"),
+          );
+
+          pickTown("openTown");
+          expect(queueCells()[0].dataset.ikaTownCell).toBe("X-Unlisted");
+          expect(buildingListText()).toContain("Warehouse 25");
+        },
+      );
+
+      it("clears that town's list with Clear All while it is picked", async () => {
+        await openDialog({
+          ...DEFAULT_QUEUES,
+          "X-Unlisted": [[5, "Warehouse 26"]],
+        });
+
+        await actions["build.clearTown"](document.body);
+
+        const queues = savedQueues();
+        expect(queues["X-Unlisted"] ?? []).toEqual([]);
+        expect(queues["W-Athens"]).toEqual(["Warehouse 26"]);
+      });
     });
 
     it("offers every town in a dropdown, with the open town picked", async () => {
@@ -4179,10 +4394,29 @@ describe("Bug Report", () => {
         .split("\n")
         .find((line) => line.startsWith("Newest: "));
       expect(newest).toMatch(/^Newest: \[manual\] Failure number 11 x+…$/);
-      expect(newest!.length).toBe("Newest: ".length + 60);
+      expect(newest!.length).toBe("Newest: ".length + 40);
       expect(toastDuration(toast)).toBeLessThan(15_000);
     },
   );
+
+  it("stays under the cap in the worst case: a 23-character account, no createPopup, no form", async () => {
+    document
+      .querySelector(".avatarName a")!
+      .setAttribute("title", "A23CharacterAccountName");
+    await startWith({});
+    (window as unknown as { ikariam?: unknown }).ikariam = {};
+    const { reportBug } = await import("@core/bug-report");
+    const { toastDuration } = await import("@core/ui/window");
+    reportBug("manual", new Error("x".repeat(300)));
+
+    await actions["bug.report"](document.body);
+
+    const toast = showToast.mock.lastCall![0] as string;
+    expect(toast).toContain("A23CharacterAccountName");
+    expect(toast).toContain("createPopup not readable");
+    expect(toast).toContain("No shipment form");
+    expect(toastDuration(toast)).toBeLessThan(15_000);
+  });
 
   it(
     "carries the newest log lines, newest first — the order of events " +
@@ -4231,7 +4465,7 @@ describe("Bug Report", () => {
         ["Town switch did not land"],
       );
       expect(getBugs()).toEqual([]);
-      expect(showToast.mock.lastCall![0]).toContain("then cleared");
+      expect(showToast.mock.lastCall![0]).toContain("issue(s), cleared.");
 
       downloadJson.mockClear();
       const second = await pressBugReport();

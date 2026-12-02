@@ -105,6 +105,48 @@ export function readCurrentStock(resource: string): number {
 
 /** Empire Overview's saved towns, under its account prefix. */
 const EMPIRE_CITIES_KEY = "cities";
+/** Empire Overview's saved account-wide data, its fleets at sea among it. */
+const EMPIRE_GLOBAL_DATA_KEY = "globalData";
+
+/**
+ * Wine on its way to a town, by the fleets Empire Overview last saved
+ * (`globalData.fleetMovements`): every one bound for that city id, still to
+ * arrive (`_arrivalTime`, epoch ms), with wine aboard. Shipments sent by
+ * hand are among them, which this tool's own record cannot know — but only
+ * once the board has seen them (its military view's answer). 0 when the
+ * board saved nothing.
+ */
+export function readBoardWineAtSea(
+  accountName: string,
+  cityId: string,
+  now = Date.now(),
+): number {
+  let saved: unknown;
+  try {
+    saved = JSON.parse(
+      localStorage.getItem(
+        empireKeyPrefix(accountName) + EMPIRE_GLOBAL_DATA_KEY,
+      ) ?? "null",
+    );
+  } catch {
+    return 0;
+  }
+  const fleets = (saved as { fleetMovements?: unknown } | null)?.fleetMovements;
+  if (!Array.isArray(fleets)) return 0;
+  let wine = 0;
+  for (const fleet of fleets as Array<{
+    _targetCityId?: unknown;
+    _arrivalTime?: unknown;
+    _resources?: { wine?: unknown };
+  } | null>) {
+    if (!fleet || String(fleet._targetCityId) !== cityId) continue;
+    if (typeof fleet._arrivalTime !== "number" || fleet._arrivalTime <= now)
+      continue;
+    const aboard = Number(fleet._resources?.wine);
+    if (Number.isFinite(aboard) && aboard > 0) wine += aboard;
+  }
+  return wine;
+}
 
 /**
  * A town's stock of one resource as Empire Overview last saved it, or `null`

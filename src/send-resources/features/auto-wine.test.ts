@@ -252,6 +252,47 @@ describe("buildWineTowns", () => {
       }
     },
   );
+
+  it(
+    "also counts the wine the board saw at sea, sent by hand among it - " +
+      "the larger of that and the tool's own record, never both",
+    () => {
+      document.body.innerHTML =
+        `<div id="dropDown_js_citySelectContainer"><div class="bg"><ul>` +
+        TOWNS.map(
+          (n, i) => `<li selectvalue="${100 + i}"><a>${n}</a></li>`,
+        ).join("") +
+        `</ul></div></div>` +
+        renderBoard([boardRow("Sparta", "21,657", "-350")]);
+      const now = Date.now();
+      const boardFleets = (wine: number) =>
+        localStorage.setItem(
+          "***tester***globalData",
+          JSON.stringify({
+            fleetMovements: [
+              {
+                _targetCityId: 101,
+                _arrivalTime: now + 60_000,
+                _resources: { wine },
+              },
+            ],
+          }),
+        );
+      recordWineAtSea("101", 3000, now + 60_000);
+
+      // The board saw more: a hand shipment beside the tool's.
+      boardFleets(5000);
+      expect(
+        buildWineTowns([{ townNumber: "1", winePerHour: "0" }])[0].stock,
+      ).toBe(21657 + 5000);
+
+      // The board has not seen the tool's yet.
+      boardFleets(1000);
+      expect(
+        buildWineTowns([{ townNumber: "1", winePerHour: "0" }])[0].stock,
+      ).toBe(21657 + 3000);
+    },
+  );
 });
 
 describe("getSourceReserve", () => {
@@ -923,6 +964,31 @@ describe("buildWineCsv", () => {
 
       expect(text).toContain("tester, Corinth    ,     , 0    , 4900\n");
       expect(text).toContain("tester, Sparta    ,     , 150    , 4900\n");
+    },
+  );
+
+  it(
+    "writes a measured stock with the wine on its way added, as Auto Wine " +
+      "counts it, and leaves a town with no figure empty",
+    () => {
+      document.body.innerHTML =
+        `<div id="dropDown_js_citySelectContainer"><div class="bg"><ul>` +
+        TOWNS.map(
+          (n, i) => `<li selectvalue="${100 + i}"><a>${n}</a></li>`,
+        ).join("") +
+        `</ul></div></div>` +
+        renderBoard([
+          boardRow("Athens", "5,000", "-100"),
+          boardRow("Sparta", "1,000", "-100"),
+        ]);
+      recordWineAtSea("101", 400, Date.now() + 60_000);
+      // Wine on its way to Corinth, which has no figure: still empty.
+      recordWineAtSea("102", 700, Date.now() + 60_000);
+
+      const { text } = buildWineCsv("0", "tester");
+
+      expect(text).toContain("tester, Sparta    , 1400    , 100    , 4900\n");
+      expect(text).toContain("tester, Corinth    ,     , 0    , 4900\n");
     },
   );
 

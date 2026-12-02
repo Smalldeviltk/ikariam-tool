@@ -11,7 +11,9 @@
  *     Smalldevil1, S-Nuithanh    , 0    , 194    , 65000
  *     `;
  *
- * where `consume` is the town's hourly need net of its island's production,
+ * where `stock` is the town's measured stock plus the wine on its way to it
+ * (as Send Resources' Auto Wine counts it), `consume` is the town's hourly
+ * need net of its island's production,
  * and `maxSupply` is what the account's source town can spare (its stock less
  * one hour of its own consumption) — the same on every row. A name holding a
  * comma or a double quote is written in double quotes, a quote in it doubled

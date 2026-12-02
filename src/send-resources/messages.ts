@@ -148,7 +148,8 @@ export const SEND_DIALOG = {
   stockLeft: (left: string, stockAndQueued: string[]) =>
     `${left} (${stockAndQueued.join("-")})`,
   stockTitle:
-    "The source town's stock as saved at the last Scan, less what the " +
+    "The source town's stock as the Empire Overview board last saved it " +
+    "(its own estimate at that moment, not counted forward), less what the " +
     "queue already ships of it from there.",
   errors: {
     incomplete: "Please choose both towns.",
@@ -236,6 +237,9 @@ export const AUTO_WINE = {
   importNotTransportFile:
     "This is not a wine transport file: pick an " +
     "ikariam-wine-transport-<account>-<time>.json file made by tools/wine-transport.js.",
+  importKeptFile: (account: string) =>
+    `Import: using ${account}'s wine transport file kept from before the ` +
+    "page reloaded.",
   importOtherAccount: (fileAccount: string, account: string) =>
     `This wine transport file is for the account "${fileAccount}", not ` +
     `"${account}": nothing was queued.`,
@@ -341,6 +345,8 @@ export const PIRATE = {
 
 export const BUILD_DIALOG = {
   town: "Town: ",
+  /** The town on screen, when the town list has no entry by its name. */
+  openTownNotListed: (town: string) => `${town} (on screen, not in the list)`,
   buildingList: "List Building",
   emptyTown: "-empty-",
   /** Empties the saved list of the town picked in the dropdown only. */
@@ -375,8 +381,9 @@ export const SCAN = {
     `Scan finished: ${visited}/${total} towns visited` +
     (failed ? `, failed: ${failed}` : ""),
   walkResumed:
-    "\nThe page reloaded on the way. If Auto Wine's Start or Crawl Wine " +
-    "started the scan, press it again.",
+    "\nThe page reloaded on the way. If Auto Wine's Start, its Import or " +
+    "Crawl Wine started the scan, press it again (Import uses the file it " +
+    "kept).",
 } as const;
 
 /** The queue copy kept in the game's notepad, shared between computers. */
@@ -448,11 +455,11 @@ export const BUG_REPORT = {
     },
   ) =>
     `Saved ${filename}` +
-    (count > 0 ? `: ${count} issue(s), then cleared.` : ": no bugs recorded.") +
+    (count > 0 ? `: ${count} issue(s), cleared.` : ": no bugs recorded.") +
     (captured.createPopupCaptured ? "" : "\ncreatePopup not readable here.") +
     (captured.shipmentFormCaptured
       ? "\nShipment form captured."
-      : "\nNo shipment form: open Transport goods, then press again.") +
+      : "\nNo shipment form (open it, press again).") +
     (captured.quickUpgradesCaptured > 0
       ? `\nQuick upgrades: ${captured.quickUpgradesCaptured}.`
       : "") +

@@ -239,7 +239,7 @@ const KEY_SAFEHOUSE = "KeyS";
  * in the file; 800 characters of it kept every such toast up for its 15 s
  * cap.
  */
-const BUG_NEWEST_PREVIEW_CHARS = 60;
+const BUG_NEWEST_PREVIEW_CHARS = 40;
 /** Bug Report's file name starts with this, then the account and the time. */
 const BUG_REPORT_FILE_PREFIX = "ikariam-bug-report";
 /** Crawl's wine file name starts with this, then the account and the time. */
@@ -543,11 +543,94 @@ async function crawlWine(fromTown: string | null): Promise<void> {
 let pendingWineTransport: WineTransportFile | null = null;
 
 /**
+ * An Import's file, kept in `sessionStorage` while the scan it waits on runs:
+ * a walking scan's town switch reloads the page, and the file — held in
+ * memory — went with it. The next press of Import uses it instead of asking
+ * for the file again; nothing is queued until then.
+ */
+const KEPT_WINE_IMPORT_KEY = "ikaKeptWineImport";
+/** A kept file older than this is dropped: the walk it waited on is over. */
+const KEPT_WINE_IMPORT_MS = 5 * 60_000;
+
+function keptWineImportKey(): string {
+  return getState().accountName + KEPT_WINE_IMPORT_KEY;
+}
+
+function keepWineImport(file: WineTransportFile): void {
+  try {
+    sessionStorage.setItem(
+      keptWineImportKey(),
+      JSON.stringify({ file, savedAt: Date.now() }),
+    );
+  } catch {
+    // Not kept: a reload loses the file, as before.
+  }
+}
+
+function forgetKeptWineImport(): void {
+  try {
+    sessionStorage.removeItem(keptWineImportKey());
+  } catch {
+    // Nothing kept.
+  }
+}
+
+/**
+ * Start a kept file's five minutes again: called when a walking scan the
+ * reload cut off has finished on this page, so the walk's own length does
+ * not use up the time the player has to press Import again.
+ */
+function refreshKeptWineImport(): void {
+  try {
+    const raw = sessionStorage.getItem(keptWineImportKey());
+    if (raw === null) return;
+    const kept = JSON.parse(raw) as { file?: unknown };
+    sessionStorage.setItem(
+      keptWineImportKey(),
+      JSON.stringify({ file: kept.file, savedAt: Date.now() }),
+    );
+  } catch {
+    // Left as it is: it expires on its first time.
+  }
+}
+
+/** The file kept for this account, taken (forgotten) as it is read. */
+function takeKeptWineImport(): WineTransportFile | null {
+  let kept: { file?: unknown; savedAt?: unknown } | null = null;
+  try {
+    kept = JSON.parse(sessionStorage.getItem(keptWineImportKey()) ?? "null");
+  } catch {
+    kept = null;
+  }
+  forgetKeptWineImport();
+  if (
+    !kept ||
+    typeof kept.savedAt !== "number" ||
+    Date.now() - kept.savedAt > KEPT_WINE_IMPORT_MS
+  ) {
+    return null;
+  }
+  try {
+    // Checked again, as a file read from disk is.
+    return parseWineTransportFile(JSON.stringify(kept.file));
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Auto Wine Settings' Import: read a wine transport file made by `tools/wine-transport.js`,
  * refuse another account's, then queue its shipments from the source found as
- * Start finds it and switch Transport's timer on.
+ * Start finds it and switch Transport's timer on. A file kept from before a
+ * reload (`keepWineImport`) is used without asking for it again.
  */
 function importWineTransportFile(): void {
+  const kept = takeKeptWineImport();
+  if (kept) {
+    showToast(AUTO_WINE.importKeptFile(kept.account));
+    acceptWineTransportFile(kept);
+    return;
+  }
   pickTextFile(
     "application/json,.json",
     (text) => {
@@ -558,30 +641,32 @@ function importWineTransportFile(): void {
         showToast(errorMessage(error));
         return;
       }
-      const { accountName } = getState();
-      if (file.account !== accountName) {
-        showToast(AUTO_WINE.importOtherAccount(file.account, accountName));
-        return;
-      }
-      // An account the split sends nothing to: no scan, no Sender ticked.
-      if (file.shipments.length === 0) {
-        showToast(AUTO_WINE.importNothingToQueue(""));
-        return;
-      }
-      closeDialog();
-      pendingWineTransport = file;
-      // None ticked: picked after a scan, from fresh figures, as Start does.
-      if (loadSenders().length === 0) {
-        void queueWineTransport(null);
-        return;
-      }
-      withWineSource(
-        "wine.importFrom",
-        (town) => void queueWineTransport(town),
-      );
+      acceptWineTransportFile(file);
     },
     (error) => showToast(errorMessage(error)),
   );
+}
+
+/** Refuse another account's file or an empty one; else queue it, as Import does. */
+function acceptWineTransportFile(file: WineTransportFile): void {
+  const { accountName } = getState();
+  if (file.account !== accountName) {
+    showToast(AUTO_WINE.importOtherAccount(file.account, accountName));
+    return;
+  }
+  // An account the split sends nothing to: no scan, no Sender ticked.
+  if (file.shipments.length === 0) {
+    showToast(AUTO_WINE.importNothingToQueue(""));
+    return;
+  }
+  closeDialog();
+  pendingWineTransport = file;
+  // None ticked: picked after a scan, from fresh figures, as Start does.
+  if (loadSenders().length === 0) {
+    void queueWineTransport(null);
+    return;
+  }
+  withWineSource("wine.importFrom", (town) => void queueWineTransport(town));
 }
 
 /** Queue the held wine transport file from `fromTown`, or the picked source. */
@@ -591,7 +676,15 @@ async function queueWineTransport(fromTown: string | null): Promise<void> {
   if (!file) return;
   let source = fromTown;
   if (source === null) {
-    if (!(await scanBuildings(undefined, () => runner.isRunning))) return;
+    // Kept while the scan runs; forgotten once it is over on this page.
+    keepWineImport(file);
+    let scanned: boolean;
+    try {
+      scanned = await scanBuildings(undefined, () => runner.isRunning);
+    } finally {
+      forgetKeptWineImport();
+    }
+    if (!scanned) return;
     source = pickWineSource();
     if (source === null) {
       showToast(WINE_DIALOG.noSourceTicked);
@@ -1474,5 +1567,7 @@ export function start(): void {
   // A captcha on an earlier page switched town to open the fortress here.
   openPendingFortress();
   // A walking scan whose town switch reloaded the page carries on here.
-  void resumeWalkScan(() => runner.isRunning);
+  void resumeWalkScan(() => runner.isRunning).then((resumed) => {
+    if (resumed) refreshKeptWineImport();
+  });
 }

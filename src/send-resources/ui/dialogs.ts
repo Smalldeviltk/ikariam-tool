@@ -301,7 +301,7 @@ function stockFieldId(resource: string): string {
 }
 
 /**
- * Beside each amount: the source town's stock as saved at the last Scan
+ * Beside each amount: the source town's stock as the board last saved it
  * (`readStoredStock`), less what the queue already ships of it from that
  * town — `1,234 (1,834-500-100)`, or the stock alone when nothing is queued.
  * Every queued shipment counts, Auto Wine's too: they all leave from there.
@@ -624,6 +624,44 @@ export function renderWinePlanPreview(fromTown: string): void {
 
 export const BUILD_TOWN_SELECT_ID = "autoBuildTown";
 const BUILD_TABLE_HOLDER_ID = "autoBuildTableHolder";
+/** Everything the dialog draws, inside the game's popup frame. */
+const BUILD_DIALOG_BODY_ID = "autoBuildDialogBody";
+/**
+ * The dropdown's value for the town on screen when the game's town list has
+ * no entry by its name: the dropdown showed the first town while the table
+ * showed the open one, and picking that first town changed nothing.
+ */
+export const BUILD_OPEN_TOWN_VALUE = "openTown";
+
+/** The title the Auto Build dialog's popup shows now. */
+let buildDialogTitle: string | null = null;
+
+/** The town a dropdown value stands for: an index, or the town on screen. */
+function buildTownName(value: string): string {
+  return value === BUILD_OPEN_TOWN_VALUE
+    ? getCurrentTownName()
+    : getTownNameFromList(value);
+}
+
+/**
+ * Put `to` in place of the popup's title, `from`. The game draws the title
+ * outside what the dialog draws — its markup was never captured — so the
+ * text is found by value, leaving out the dialog's own content (its table's
+ * header carries the town's name too).
+ */
+function setPopupTitle(from: string, to: string): void {
+  const root = document.getElementById(DIALOG_ID);
+  if (!root || from === to) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.parentElement?.closest(`.popupContent, #${BUILD_DIALOG_BODY_ID}`))
+      continue;
+    if (node.nodeValue?.trim() === from) {
+      node.nodeValue = node.nodeValue.replace(from, to);
+      return;
+    }
+  }
+}
 
 /**
  * The buildings the dialog lists right now, and whose they are; null while
@@ -735,7 +773,12 @@ function buildingListNote(text: string): string {
  * once the game answers, unless another town has been picked by then.
  */
 async function showBuildTown(townNumber: string): Promise<void> {
-  const townName = getTownNameFromList(townNumber);
+  const townName = buildTownName(townNumber);
+  // Fixed: the title stayed on the town the dialog opened on.
+  if (buildDialogTitle !== null) {
+    setPopupTitle(buildDialogTitle, townName);
+    buildDialogTitle = townName;
+  }
   if (townName === getCurrentTownName()) {
     setBuildTable(townName, listBuildings(readTownSlots(), townName));
     return;
@@ -803,17 +846,28 @@ export function renderTownQueue(townName: string): string {
 export function openAutoBuildDialog(): void {
   const currentTown = getCurrentTownName();
   const currentNumber = getTownNumberByName(currentTown);
-  const options = getTownList()
-    .map(
-      (town) =>
-        `<option value="${town.townNumber}"${town.townNumber === currentNumber ? " selected" : ""}>` +
-        `${escapeHtml(town.townName)}</option>`,
-    )
-    .join("");
+  // The town on screen, when the list has no entry by its name: picked, so
+  // the dropdown says what the table shows, and the first real town is a
+  // change like any other.
+  const openTownOption =
+    currentNumber === null
+      ? `<option value="${BUILD_OPEN_TOWN_VALUE}" selected>` +
+        `${escapeHtml(BUILD_DIALOG.openTownNotListed(currentTown))}</option>`
+      : "";
+  const options =
+    openTownOption +
+    getTownList()
+      .map(
+        (town) =>
+          `<option value="${town.townNumber}"${town.townNumber === currentNumber ? " selected" : ""}>` +
+          `${escapeHtml(town.townName)}</option>`,
+      )
+      .join("");
 
+  buildDialogTitle = currentTown;
   openPopup(
     currentTown,
-    `<div><span>${BUILD_DIALOG.town}</span><select id="${BUILD_TOWN_SELECT_ID}">${options}</select></div><br/>
+    `<div id="${BUILD_DIALOG_BODY_ID}"><div><span>${BUILD_DIALOG.town}</span><select id="${BUILD_TOWN_SELECT_ID}">${options}</select></div><br/>
      <div id="${BUILD_TABLE_HOLDER_ID}">${renderBuildTable(
        currentTown,
        listBuildings(readTownSlots(), currentTown),
@@ -821,7 +875,7 @@ export function openAutoBuildDialog(): void {
      <p style="font-size:11px">${BUILD_DIALOG.savedAsYouGo}</p>
      <button style="margin-right:20px" class="button" ${action("build.save")}>${BUTTON.save}</button>
      <button style="margin-right:20px" class="button" ${action("build.clearTown")}>${BUILD_DIALOG.clearTown}</button>
-     <button class="button" ${action("dialog.close")}>${BUTTON.close}</button><br/><br/>`,
+     <button class="button" ${action("dialog.close")}>${BUTTON.close}</button><br/><br/></div>`,
   );
 
   const townSelect = qs<HTMLSelectElement>(`#${BUILD_TOWN_SELECT_ID}`);
@@ -834,14 +888,14 @@ export function openAutoBuildDialog(): void {
  * The town picked in Auto Build Settings' dropdown, as the player chose for
  * Clear All. Null when the dialog is not open.
  *
- * The dropdown, not the table: the two differ only when the town on screen
- * is missing from the dropdown, where the dialog shows that town while the
- * dropdown shows its first entry, and it is the dropdown's town that goes.
+ * The dropdown, not the table. A town on screen that the town list has no
+ * entry for is in the dropdown too (`BUILD_OPEN_TOWN_VALUE`), so the two
+ * agree.
  */
 export function pickedBuildTown(): string | null {
   const select = qs<HTMLSelectElement>(`#${BUILD_TOWN_SELECT_ID}`);
   if (!select) return null;
-  return getTownNameFromList(select.value) || null;
+  return buildTownName(select.value) || null;
 }
 
 /**
