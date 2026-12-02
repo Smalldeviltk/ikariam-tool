@@ -1,10 +1,16 @@
 # Kế hoạch cải thiện — UI và tính năng
 
-> Trạng thái: **đang thực hiện.** Cập nhật 01/12/2026.
+> Trạng thái: **đang thực hiện.** Cập nhật 02/12/2026.
 >
 > **01/12 — tài liệu:** `docs/session-handover.md` giờ chỉ ghi **các việc tồn đọng** (tiếng Anh); bản handover đầy đủ tới 29/11 (§0–§43: số đo trên game, quyết định đã chốt, bẫy môi trường, lịch sử từng đợt) giữ nguyên ở `docs/backup/session-handover.md`. **Mọi chỗ ghi "handover §N" trong file này là mục của bản backup đó.** Bốn file tài liệu (file này, handover, `README.md`, `project-summary.md`) gộp dòng: mỗi đoạn / mục danh sách một dòng; việc gộp dòng không đổi nội dung hiển thị (đã so). Các chỗ cập nhật nội dung là những dòng ghi 01/12.
 >
-> **Mới nhất (§2.AT — 01/12; commit `8cde7d2` (test + refactor build), tài liệu ở commit ngay sau; chưa push):** tám chỗ thiếu test trong danh sách tồn đọng (handover mục E) — người dùng: "làm nhóm 1 đi, được tạo file test mới". Đo trước: hai chỗ đã được phủ (test thêm 27–28/11 đỏ khi làm hỏng), sáu chỗ thiếu thật. Thêm test cho hold của chính tab, `collect-dom-report.js`, `barbarian.ts` (file mới), thông báo "tàu tới" (file mới), trần 50% / `isMaxLevel` / Wine Press, `readGameCount` ở ba chỗ, manifest của extension (file mới; tách `extensionManifest()`). Mỗi test mới đã thấy đỏ khi làm hỏng đúng quy tắc. 1197 → 1225 test, 41 → 44 file.
+> **Mới nhất (§2.AW — 02/12; CHƯA commit, cùng đợt với §2.AU, §2.AV):** kết quả runner không ghi được (storage đầy) được giữ trong `sessionStorage` và trang sau **áp kết quả thay vì chạy lại task** — đóng đường gửi lại chuyến hàng qua các lần tải trang (đọc code ở §2.AV; quota riêng của `sessionStorage` chỉ theo tài liệu, chưa đo); bỏ task khi storage đầy không còn chạy lại mãi; xoá `add-script.ts`. 1244 → 1251 test.
+>
+> **Trước đó (§2.AV — 02/12; CHƯA commit, cùng đợt với §2.AU):** `logInfo` không còn ném khi storage đầy — đóng vòng gửi lại chuyến hàng **trong một trang** mà §2.AU phần 5 đo được; **qua các lần tải trang thì chưa đóng**: storage đầy làm bước ghi queue lỗi, task ở lại, trang mới có thể gửi lại (chưa đo, §2.AV phần 4 — sửa ở §2.AW); gỡ setting IkaLogs (nạp script từ ikalogs.ru); xoá `ikaQueueNoteMachine` và `ikaWindowOpen_<panel>` lúc khởi động. 1241 → 1244 test.
+>
+> **Trước đó (§2.AU — 01–02/12; CHƯA commit):** bảy lỗi đã biết trong danh sách tồn đọng (handover mục D), người dùng chọn A–G: (A) bước ghi queue của runner lỗi sau khi task đã chạy làm chuyến hàng gửi lại — giờ runner dừng hẳn trên trang (**chỉ chặn được khi chính bước ghi queue lỗi; storage đầy thật thì `logInfo` ném trước, xem §2.AU phần 5 — sửa ở §2.AV**); (B) `TabLock` nuốt lỗi thật của Web Locks; (C) Pirate dừng vì lỗi mạng tạm thời — giờ lỗi mạng thử lại giãn dần tới 5 phút; (D) AP "N/undefined" khi Town Hall > 65; (E) bảng xem trước Auto Wine theo thứ tự gửi; (F) toast bị `confirm()` che; (G) span sản lượng cài khi model tới muộn. Mỗi bản sửa có test đã thấy đỏ. 1225 → 1241 test. H, I làm ở §2.AV.
+>
+> **Trước đó (§2.AT — 01/12; commit `8cde7d2` (test + refactor build), tài liệu `5b810c2`; đã push ngoài phiên, kiểm 02/12):** tám chỗ thiếu test trong danh sách tồn đọng (handover mục E) — người dùng: "làm nhóm 1 đi, được tạo file test mới". Đo trước: hai chỗ đã được phủ (test thêm 27–28/11 đỏ khi làm hỏng), sáu chỗ thiếu thật. Thêm test cho hold của chính tab, `collect-dom-report.js`, `barbarian.ts` (file mới), thông báo "tàu tới" (file mới), trần 50% / `isMaxLevel` / Wine Press, `readGameCount` ở ba chỗ, manifest của extension (file mới; tách `extensionManifest()`). Mỗi test mới đã thấy đỏ khi làm hỏng đúng quy tắc. 1197 → 1225 test, 41 → 44 file.
 >
 > **Trước đó (§2.AS — 29/11; lúc viết chưa commit; sau đó commit `a796cf0` (code + test) và `df023e0` (tài liệu), đã push (kiểm 01/12); có trong `dist/` build 30/11 13:30):** người dùng báo lỗi: chỉ có queue Transport, không có queue Build — bấm Start Timer của Transport rồi Start Timer của Build thì timer Build vẫn chạy dù không có gì để xây. Nguyên nhân: Build chỉ tự tắt khi **cả** queue cạn (`onDrain`), mà shipment của Transport giữ queue không cạn. Người dùng chọn **không cho bật**: Start Timer của Build khi không có upgrade nào chạy được → toast, timer không bật, captcha hold của Pirate giữ nguyên. 1192 → 1197 test.
 >
@@ -49,6 +55,8 @@
 > **§2.Y — 17/10, commit `21464dd` (tài liệu `534f066`), đã push; chưa build vào `dist/`, chưa thử trên game):** hai chỉnh sửa người dùng yêu cầu — **Auto Wine gửi cho town còn ít giờ rượu nhất trước** (trước đó theo thứ tự cấu hình), và **hộp thoại Auto Build Settings rộng tối đa 1250px**, cột đầu "List Building" ghim bên trái, các cột town cuộn ngang. 698 → 699 test.
 >
 > Đã xong: Phase 1 · Phase 2 phần panel (2.1–2.5) và phần board (2.6, 2.8) · A, B, C, D, E, H, J, K, S, T · R (mức tối thiểu) · U (thêm cấp > 50 từ s303) · **§2.A cảng biển** · §2.E → §2.W · **§2.X review toàn bộ `src` và sửa (05/10)**. **Người dùng thử trên game 04/10 sáng: "tạm ok"** (§2.Q) — từ §2.R trở đi **chưa thử** như một lượt; riêng nút ▲ (E) người dùng đã bấm thử và báo lỗi, sửa ở §2.V. **Bản extension Chrome chưa từng load được** cho tới §2.W (manifest sai từ đầu) — mọi lần thử trên game tới nay là bản userscript. Còn lại: 2.7 (chỉ làm khi có lỗi cụ thể) · V (◐: khớp game trên 1 account, §2.AP) · phần U còn thiếu số (§2.U phần 4) · R: kênh cập nhật riêng (chờ người dùng). **Không làm lúc này** (người dùng chọn 04/10): F, G, I, M, N, O, Q. **Không làm** (người dùng chọn 25/11, §2.AP): L (tự điền tàu khi tấn công — cần chiến thuật), P (bỏ — game đã có captcha).
+>
+> Git (02/12, đã kiểm): `git fetch` rồi `origin/refactor` = `HEAD` = `5b810c2`, ahead 0 / behind 0 — §2.AT (`8cde7d2`, tài liệu `5b810c2`) đã push ngoài phiên. **Chưa commit: §2.AU, §2.AV, §2.AW** — 22 file sửa (19 trong `src`, cùng plan, handover, `project-summary.md`) và 1 file xoá (`src/empire-overview/add-script.ts`, chưa stage). `dist/` vẫn là bản người dùng build 01/12 (userscript 15:08:40, extension 14:15:48) — không có ba đợt này.
 >
 > Git (01/12, đã kiểm): `git fetch` rồi `origin/refactor` = `HEAD` = `df023e0`, ahead 0 / behind 0 — §2.AS đã commit (`a796cf0` code, `df023e0` tài liệu) và push. Lúc viết chưa commit: handover mới, `docs/backup/` (bản sao handover cũ), việc gộp dòng + cập nhật nội dung bốn file tài liệu, và ba dòng của `docs/prompts/review-source-workflow.md`; **sau đó commit 01/12 theo yêu cầu: `c346fe6` (handover chuyển sang backup) và `b7966e5` (gộp dòng + trạng thái), đã push 01/12 15:09 ngoài phiên này** (sau `git fetch`: `origin/refactor` = `HEAD` = `b7966e5`, 0 / 0). **§2.AT: commit `8cde7d2` (test + refactor build), tài liệu ở commit ngay sau; chưa push.** `dist/` người dùng build lại 01/12 (extension 14:15:48, userscript 15:08:40; cùng kích thước với bản 30/11; grep như dưới vẫn khớp). Ghi lúc đầu ngày: `dist/` build 30/11 13:30 (không build trong phiên; grep userscript / extension: toast của §2.AS 1 / 1, `waitForRequestSlot` 3 / 3, `ikaToolLastRequestAt` 1 / 1; Empire Overview `ikaBoardDataImportedAt` 1 / 1) — có §2.AQ → §2.AS; chưa so từng byte. `npx vitest run` 01/12: 41 file, 1197 pass; `npm run typecheck` exit 0.
 >
@@ -2825,7 +2833,7 @@ Chưa thử trên game; toast trông thế nào chưa xem. Test gọi thẳng ha
 
 ### 2.AT Tám chỗ thiếu test trong danh sách tồn đọng (01/12/2026)
 
-**Commit `8cde7d2`** (code + test; tài liệu ở commit ngay sau), chưa push. Trong đó: 8 file test (3 file mới: `src/send-resources/features/barbarian.test.ts`, `src/empire-overview/models/movement.test.ts`, `build/build-extension.test.ts` — người dùng đồng ý tạo), `build/build-extension.mjs` (tách `extensionManifest()`), `vitest.config.ts` (thêm `build/**/*.test.ts`), và hai tài liệu này. 1197 → 1225 test, 41 → 44 file. Bản tiếng Anh: `docs/session-handover.md` mục E.
+**Commit `8cde7d2`** (code + test; tài liệu `5b810c2`), đã push ngoài phiên (kiểm 02/12: `origin/refactor` = `5b810c2`). Trong đó: 8 file test (3 file mới: `src/send-resources/features/barbarian.test.ts`, `src/empire-overview/models/movement.test.ts`, `build/build-extension.test.ts` — người dùng đồng ý tạo), `build/build-extension.mjs` (tách `extensionManifest()`), `vitest.config.ts` (thêm `build/**/*.test.ts`), và hai tài liệu này. 1197 → 1225 test, 41 → 44 file. Bản tiếng Anh: `docs/session-handover.md` mục E.
 
 #### 1. Yêu cầu
 
@@ -2874,6 +2882,139 @@ Mỗi chỗ thiếu được đo bằng cách làm hỏng đúng quy tắc đó 
 #### 8. Chưa đo
 
 `writeManifest()` / `buildExtension()` sau khi tách hàm: **đã chạy trong một bản sao ở scratchpad** (cây làm việc, `node_modules` link sang; không đụng `dist/` của người dùng, giờ sửa vẫn 14:15) — `manifest.json`, `content.js`, `page/empire-overview.js`, `page/send-resources.js` **khớp từng byte** bản trong `dist/` (`cmp`). Không thử gì trên game hay trong trình duyệt: `collect-dom-report.js` vẫn chưa từng chạy trong trình duyệt; test manifest kiểm pattern, không kiểm Chrome có load được không. `dist/` (người dùng build lại 01/12) không có thay đổi của lượt này — chỉ test và một refactor build ra cùng manifest.
+
+### 2.AU Bảy lỗi đã biết trong danh sách tồn đọng (01–02/12/2026)
+
+**CHƯA commit.** 15 file trong `src` (9 file code, 6 file test; không có file mới). 1225 → 1241 test, 44 file. Bản tiếng Anh: `docs/session-handover.md` mục D.
+
+#### 1. Yêu cầu
+
+Người dùng chọn "Nhóm 2: sửa lỗi đã biết"; mình đề xuất hướng sửa từng lỗi (đọc code trước), người dùng chọn A–G. Câu "Nhóm khác" người dùng tick cả H, I lẫn "Không sửa nhóm này" — mâu thuẫn, **chưa làm H, I**, hỏi lại.
+
+#### 2. Đã sửa
+
+| # | Lỗi | Sửa | Ở đâu |
+| - | --- | --- | ----- |
+| A | Handler đã trả `done` mà bước xoá task khỏi queue lưu ném lỗi → bị coi như handler ném lỗi, task giữ lại, **chuyến hàng gửi lại** (phát hiện khi đọc code để đề xuất). **Phạm vi đo được sau khi sửa:** chỉ chặn trường hợp lỗi nằm ở bước ghi queue của runner. Storage đầy thật thì mọi `setItem` đều ném, và `logInfo` ném trước — ngay sau cú bấm gửi (`send-resources.ts:314`, `backToCity` ở `navigation.ts:674`) và ở dòng đầu nhánh `catch` của runner — xem phần 5 | Ghi kết quả tách khỏi `try` của handler (`recordResult`). Ghi lỗi với `done` / `progress` / `failed` → runner **dừng hẳn trên trang này** (cờ `halted` trong bộ nhớ: `tick` và `start()` không chạy nữa, kể cả drain — drain reload trang và task chạy lại), `reportBug`, callback `onResultNotRecorded` → toast `QUEUE_RUNNER.resultNotRecorded`. `defer` / `retry` ghi lỗi thì bỏ qua (không đụng game). Không ghi gì vào storage trên đường này (`reportBug` tự chặn lỗi; `logInfo` thì không — không gọi; `logInfo` chặn lỗi từ §2.AV) | `core/task-queue.ts` (`recordResult`, `haltOnUnrecordedResult`, `isHalted`), `app.ts`, `messages.ts` |
+| B | `TabLock` `.catch(() => {})` nuốt cả lỗi thật của Web Locks → runner âm thầm không bao giờ chạy | Lỗi không phải abort (`release` cũng abort) → `writeToConsole`, `reportBug`, cấp lock như trình duyệt không có Web Locks (mất bảo vệ giữa các tab cho tab đó — hành vi cũ khi không có API) | `core/task-queue.ts` |
+| C | Pirate dừng sau 4 lần `Failed to fetch` liền (06/11) dù game không có gì sai | `isNetworkFailure`: `TypeError` của fetch, `AbortError` (hết giờ), HTTP 5xx là lỗi mạng; không phải JSON, "not a response array", thiếu token thì không. Lỗi mạng **không tính vào 30 s**: thử lại sau 10, 20, 40, 80… s; 5 phút mới dừng (`PIRATE_NETWORK_GIVE_UP_MS`, khoá thông báo riêng). Capture thành công thì đếm lại từ đầu. Run lưu từ trước (không có hai trường mới) đọc như chưa lỗi | `features/pirate.ts` |
+| D | AP "N/undefined" khi Town Hall > 65 (bảng 66 mục) | Không có số tối đa → chỉ hiện N | `empire-overview/render.ts` (`setActionPoints`) |
+| E | Bảng xem trước Auto Wine theo thứ tự cấu hình, queue theo ít giờ rượu trước | Một hàm `byFewestHoursLeft` (ổn định; town không uống xếp cuối) dùng cho cả queue và bảng xem trước | `features/auto-wine.ts`, `ui/dialogs.ts` |
+| F | Toast `skippingOtherAccount` hiện ngay trước `confirm()`, bị che | Câu đó vào đầu nội dung `confirm` thứ hai, bỏ toast | `ui/data-transfer-ui.ts` |
+| G | DOM ready mà chưa có `ikariam.model` → wrapper `updateGlobalData` của span sản lượng không cài, không thử lại | Cài một lần (`wrapUpdateGlobalData`, cờ `updateGlobalDataWrapped`), ngay nếu có model, không thì khi `MODEL_AVAILABLE` phát; hàm của game giữ trong closure (gọi qua `model.ResourceProduction_updateGlobalData` thì cài hai lần là tự gọi chính mình) | `empire-overview/resource-production.ts` |
+
+#### 3. Test, và đã thấy đỏ
+
+Mỗi test mới đỏ trên code `HEAD` hoặc khi làm hỏng đúng chỗ (`break.mjs`, trả file và so từng byte; nhiều lần chạy với `-t` — chạy một phần):
+
+- **A** — `task-queue.test.ts` +4 (`done` không chạy lại; dừng hẳn, không drain, `start()` không làm gì; `failed` như vậy; `defer` bỏ qua): 4/4 đỏ trên `HEAD`; làm hỏng chốt `tick`, chốt `start`, `defer` cũng dừng, bỏ `stop()` → mỗi cái đỏ. `app.test.ts` +1 (toast, runner dừng): bỏ nối callback → đỏ.
+- **B** — `task-queue.test.ts` +2 (cấp lock khi trình duyệt từ chối; thôi chờ rồi thì không cấp): REGRESSION đỏ trên `HEAD`; bỏ chốt abort → 2 đỏ.
+- **C** — `pirate.test.ts` +5 và sửa 1 (test cũ dùng `new Error("Failed to fetch")`; fetch thật ném `TypeError` — đổi cho đúng, kết quả có thêm `network: true`): 7 lần làm hỏng (không bao giờ là mạng; không giãn; dừng ở 30 s; không bao giờ dừng; thành công giữ số đếm; mọi HTTP là mạng; `TypeError` không phải mạng) → mỗi cái đỏ. Test "run lưu từ trước" lúc đầu **chưa từng đỏ** (advisor chỉ ra) — siết lại (mốc 10 s đúng tới mili-giây, và vẫn dừng sau 5 phút); bỏ giá trị mặc định của số lần thử, hay của mốc bắt đầu → mỗi cái đỏ.
+- **D** — `startup.test.ts` +1: đỏ trên `render.ts` của `HEAD`.
+- **E** — `auto-wine.test.ts` +2 (thứ tự bảng xem trước; chính hàm so sánh): bảng về thứ tự cấu hình → đỏ; town không uống xếp đầu → đỏ; hoà trả −1 → đỏ. **Hoà trả 1, hay bỏ dòng hoà, vẫn xanh** (V8 giữ thứ tự với dữ liệu này) — `return 0` giữ vì đúng hợp đồng, chỉ chốt được một phần.
+- **F** — `data-transfer-ui.test.ts` sửa 1 test (toast → nội dung confirm): đỏ trên `HEAD`.
+- **G** — `startup.test.ts` +1: bỏ đăng ký `MODEL_AVAILABLE` → đỏ; bỏ chốt một lần → đỏ (nhờ khẳng định hàm gốc đã lưu vẫn là của game); bỏ cả hai chốt → `Maximum call stack size exceeded`.
+
+#### 4. Code thừa gỡ trong lúc làm
+
+Hai chỗ lần làm hỏng cho thấy không có tác dụng quan sát được, đã gỡ: tập id "đã chạy, chưa ghi" của A (chốt `halted` ở đầu `tick` đã chặn trước) và điều kiện `!this.requested` của B (`release` abort trước).
+
+#### 5. Phát hiện — `logInfo` khi storage đầy (sửa ở §2.AV)
+
+`logInfo` (`core/logger.ts:59`) gọi `localStorage.setItem` không chặn lỗi. **Đo bằng một test tạm (đã xoá):** `logInfo` ném lỗi, handler luôn ném lỗi → 8 tick, handler chạy 8 lần, task không bao giờ bị bỏ, lỗi thoát ra ngoài cả 8 lần — dòng `logInfo` đầu nhánh `catch` của runner ném trước khi đếm, nên giới hạn 5 lần cũng không áp (có từ `HEAD`). Với storage đầy thật, handler gửi hàng ném sau cú bấm gửi (dòng log "Sent …" và "Back to the town view"), nên **chuyến hàng vẫn có thể gửi lại mỗi giây**; bản sửa A không chạm tới đường này. Cách đóng: chặn lỗi trong chính `logInfo` (một `try`, như `reportBug`) — ngoài A–G; người dùng đồng ý, **đã sửa ở §2.AV**. Hai lưu ý nhỏ: `isNetworkFailure` coi mọi `TypeError` là lỗi mạng, nên một lỗi code trong đường request được thử lại 5 phút thay vì 30 s; sau khi runner dừng hẳn (A), nút Transport/Build vẫn ghi "Stop Timer" và Start không làm gì tới khi tải lại — toast nói phải tải lại.
+
+#### 6. Lỗi của chính mình
+
+Test của D lần đầu viết trong `node -e '…'`: chữ "town's" đóng chuỗi của shell (bẫy handover §4) — viết lại bằng file. Test ở mức app của A lần đầu kỳ vọng tên town, fixture không có dropdown — sửa kỳ vọng, code đúng.
+
+#### 7. Đã kiểm
+
+`npx vitest run`: 44 file, 1241 pass. `npm run typecheck` (cả hai cấu hình): exit 0. `prettier --check` sạch trên mọi file `.ts` đã sửa (cả `render.ts`, `resource-production.ts`, `task-queue.ts` sạch ở `HEAD`). `grep "§"` trong các file `src` đã sửa: 0.
+
+#### 8. Chưa đo
+
+Không thử gì trên game hay trình duyệt: storage đầy thật, Web Locks bị từ chối thật, lỗi mạng của Pirate thật, AP ở Town Hall > 65, nội dung `confirm`, span sản lượng khi model tới muộn. Sau khi tải lại trang mà storage vẫn đầy, task "đã chạy, chưa ghi" chạy lại ở **mỗi** lần tải trang: cú bấm gửi tự tải lại trang trong một hai giây, cờ `halted` chỉ nằm trong bộ nhớ, trang mới khởi động lại runner (Transport đang bật) và task vẫn còn trong queue lưu — tức là với storage đầy, chuyến hàng **có thể bị gửi lại mỗi lần tải trang**, trừ khi có gì ném trước trên trang mới (lúc khởi động, hay một lần ghi storage trong handler trước cú bấm — `recordRouteTime` thì tự chặn lỗi). Chưa đo. (Bản trước ghi "chạy lại một lần" — sai, sửa 02/12.) **Sửa ở §2.AW.** `dist/` không có đợt này.
+
+### 2.AV `logInfo` khi storage đầy; gỡ setting IkaLogs; xoá hai key không còn đọc (02/12/2026)
+
+**CHƯA commit** (cùng đợt với §2.AU). 9 file trong `src` (6 file code: `logger.ts`, `render.ts`, `helpers.ts`, `constants.ts`, `state.ts`, `app.ts`; 3 file test; không có file mới) — `render.ts`, `app.ts` và cả ba file test cũng có thay đổi của §2.AU. 1241 → 1244 test, 44 file. Bản tiếng Anh: `docs/session-handover.md` mục C, D.
+
+#### 1. Yêu cầu
+
+Sau báo cáo §2.AU, người dùng trả lời: (1) "sửa đi" — chặn lỗi trong `logInfo` (§2.AU phần 5); (2) "làm luôn" — H và I như đã đề xuất: gỡ setting IkaLogs (giữ mục trong schema để settings đã lưu vẫn nạp), xoá một lần lúc khởi động `ikaQueueNoteMachine` và `ikaWindowOpen_<panel>`. Câu hỏi commit không được trả lời — không commit.
+
+#### 2. Đã sửa
+
+| # | Lỗi | Sửa | Ở đâu |
+| - | --- | --- | ----- |
+| 1 | `logInfo` gọi `localStorage.setItem` không chặn lỗi: storage đầy thì dòng "Sent …" ném ngay sau cú bấm gửi, runner coi là chưa gửi và **gửi lại mỗi giây** (đo ở §2.AU phần 5); dòng `logInfo` đầu nhánh `catch` của runner cũng ném, trước khi đếm | Bọc riêng `setItem` trong `try`; lỗi → `writeToConsole("warn", …)`. Dòng log vẫn lên ô log và console, chỉ mất bản lưu qua reload. Không gọi `reportBug` (`bug-report.ts` import `logger.ts`) | `core/logger.ts` |
+| H | Setting IkaLogs (mặc định tắt) nạp script từ ikalogs.ru vào trang game | Gỡ checkbox, handler `change`, hai chuỗi `onIkaLogs` / `onIkaLogs_description`, đoạn nạp script và import `addScript`. Giữ `ON_IKA_LOGS` và mục `onIkaLogs` trong schema — như `autoUpdates` | `empire-overview/render.ts`, `helpers.ts`, `constants.ts` |
+| I | `ikaQueueNoteMachine` (từ khi bỏ khoá hai máy, §2.AF) và `ikaWindowOpen_<panel>` (từ khi panel luôn mở, §27) nằm lại trong storage, không ai đọc | `forgetUnreadKeys(WINDOW_ID)` mỗi lần `start()`, ngay trước `migrateLegacyQueues`: xoá đúng hai key (không quét theo tiền tố — `ikaWindow_<panel>` là vị trí panel, nằm cạnh). Chỉ account đang mở; account khác xoá khi account đó tải. Không thêm cờ "đã xoá" (sẽ là một key mới); xoá cái đã mất thì không làm gì | `send-resources/state.ts`, `app.ts` |
+
+#### 3. Test, và đã thấy đỏ
+
+- **1** — `task-queue.test.ts` +1 (dùng `logInfo` thật qua `vi.importActual`, có `#txtLogger`; cú "bấm gửi" làm storage đầy, sau đó dòng "Sent" được log): qua 3 tick, gửi đúng 1 lần, runner dừng hẳn, dòng log vẫn trên ô log. Bỏ `try` → đỏ. **Lần đầu test mù**: spy trên `Storage.prototype.setItem` không chạm tới `localStorage` của happy-dom, bỏ `try` vẫn xanh — đổi sang spy trên chính `localStorage`, rồi mới đỏ.
+- **H** — `startup.test.ts` +1 (setting lưu sẵn là bật, trước khi nạp entry point; khẳng định setting đã được đọc là `true`, không có `<script>` nào trỏ ikalogs, tab Settings vẽ mà không có `#empire_onIkaLogs`): đưa lại đoạn nạp script → đỏ; đưa lại checkbox → đỏ.
+- **I** — `app.test.ts` +1 (hai key bị xoá, vị trí panel giữ nguyên, key của account khác giữ nguyên): bỏ lời gọi → đỏ; bỏ từng dòng xoá → mỗi cái đỏ.
+
+Các lần làm hỏng đều qua `break.mjs` (trả file, so từng byte); phần lớn chạy với `-t` — chạy một phần.
+
+#### 4. Phát hiện, không sửa
+
+- **Đọc code, chưa đo (sửa ở §2.AW):** ở giới hạn 5 lần ném, runner xoá số đếm rồi mới `queue.removeById` — lệnh này ghi storage. Storage đầy thì nó ném: task ở lại, số đếm đã về 0, task chạy thêm từng lượt 5 lần, mãi. Nhánh "không có handler" cũng gọi `removeById`. Không phải gửi lại một chuyến đã đi (handler ném trước khi xong), nhưng lặp lại thao tác trên UI game.
+- `empire-overview/add-script.ts` không còn ai gọi. Chưa xoá file (rule 6) — hỏi người dùng; người dùng đồng ý, xoá ở §2.AW.
+- **Bản sửa chỉ đóng vòng trong một trang.** Sau khi tải lại mà storage vẫn đầy, task "đã chạy, chưa ghi" chạy lại ở **mỗi** lần tải trang: cú bấm gửi tự tải lại trang trong một hai giây, cờ `halted` chỉ nằm trong bộ nhớ, trang mới khởi động lại runner (Transport đang bật) và task vẫn còn trong queue lưu — tức là với storage đầy, chuyến hàng **có thể bị gửi lại mỗi lần tải trang**, trừ khi có gì ném trước trên trang mới (lúc khởi động, hay một lần ghi storage trong handler trước cú bấm — `recordRouteTime` thì tự chặn lỗi). Chưa đo. (Bản trước ghi "chạy lại một lần" — sai, sửa 02/12.) Người dùng đồng ý hướng giữ kết quả trong `sessionStorage` — **sửa ở §2.AW**.
+
+#### 5. Đã kiểm
+
+`npx vitest run`: 44 file, 1244 pass. `npm run typecheck` (cả hai cấu hình): exit 0. `prettier --check` sạch trên mọi file `.ts` đã sửa. `grep -i "ikalogs\|addScript"` trong `src` ngoài test: chỉ còn `add-script.ts`, schema, `ON_IKA_LOGS` và hai comment REMOVED.
+
+#### 6. Chưa đo
+
+Không thử gì trên game hay trình duyệt: storage đầy thật, tab Settings thật, hai key trên storage thật. `dist/` không có đợt này.
+
+### 2.AW Không gửi lại qua các lần tải trang; bỏ task khi storage đầy; xoá `add-script.ts` (02/12/2026)
+
+**CHƯA commit** (cùng đợt với §2.AU, §2.AV). 5 file trong `src`: `core/task-queue.ts`, `send-resources/app.ts`, hai file test (`core/task-queue.test.ts`, `send-resources/app.test.ts` — cả hai cũng có thay đổi của §2.AU/§2.AV), và xoá `empire-overview/add-script.ts`. 1244 → 1251 test, 44 file. Bản tiếng Anh: `docs/session-handover.md` mục C, D.
+
+#### 1. Yêu cầu
+
+Người dùng dán ba câu hỏi còn mở của §2.AV kèm "tiếp tục" — mình hiểu là đồng ý cả ba: (1) chặn gửi lại qua các lần tải trang bằng `sessionStorage`; (2) sửa `removeById` khi storage đầy; (3) xoá `add-script.ts`. Câu hỏi commit không có trong đó — không commit.
+
+#### 2. Đã kiểm trước khi làm
+
+`sessionStorage` có quota riêng với `localStorage` không: theo MDN mỗi loại 5 MiB một origin; một bug của Mozilla ghi Chrome và IE tính riêng từng loại, còn Gecko khi đó dùng chung một quota (localStorage đầy thì sessionStorage cũng không ghi được). **Không đo** — chỉ đọc tài liệu. Vì vậy lần ghi vào `sessionStorage` có `try`: nếu nó cũng lỗi, không giữ được gì và trang sau chạy như trước. Id task là `<type>-<thời điểm>-<bộ đếm>` (`makeTaskId`), thực tế không trùng; vẫn so cả `type` trước khi áp.
+
+#### 3. Đã sửa
+
+| # | Lỗi | Sửa | Ở đâu |
+| - | --- | --- | ----- |
+| 1 | Storage đầy: bước ghi queue lỗi sau khi chuyến hàng đã đi, runner dừng (cờ `halted` trong bộ nhớ); cú bấm gửi tự tải lại trang, task vẫn trong queue lưu, trang mới chạy lại runner → **có thể gửi lại mỗi lần tải trang** (đọc code, §2.AV phần 4) | Option mới `unrecordedResultsKey`: khi dừng vì không ghi được, kết quả (`done` / `progress` / `failed`) được giữ trong `sessionStorage` theo id task, kèm `type`. Ở mỗi tick, trước khi kiểm UI và handler: task có kết quả giữ lại (cùng `type`) thì **áp kết quả đó, không chạy handler**; áp được → xoá mục giữ lại (một `progress` giữ nguyên id, không xoá thì phần còn lại không bao giờ được gửi); vẫn đầy → dừng lại, mục giữ nguyên. Ghi `sessionStorage` lỗi → `writeToConsole`, như trước. App truyền `<account>ikaUnrecordedTaskResults` (một tab có thể đổi account) | `core/task-queue.ts` (`applyKeptResult`, `keepResult`, `readKeptResults`, `writeKeptResults`), `app.ts` |
+| 2 | Storage đầy: ở giới hạn 5 lần ném, runner xoá số đếm rồi mới `removeById` — lệnh này ném, task ở lại, chạy thêm từng lượt 5 lần, mãi; nhánh "không có handler" thì lỗi thoát khỏi `tick` | Bọc `removeById` ở cả hai nhánh; lỗi → `haltOnUnrecordedResult(task, { status: "failed", reason }, e)` — dừng, và kết quả `failed` được giữ để trang sau bỏ task. Ở giới hạn, số đếm chỉ xoá sau khi bỏ được | `core/task-queue.ts` |
+| 3 | `empire-overview/add-script.ts` không còn ai gọi (§2.AV) | Xoá file (được git theo dõi, sạch — lấy lại được bằng `git checkout`) | — |
+
+#### 4. Test, và đã thấy đỏ
+
+`task-queue.test.ts` +7 (mô phỏng tải lại: trang đầu dừng, rồi một `TaskRunner` **mới** trên cùng store và cùng `sessionStorage` của happy-dom): áp `done` giữ lại thay vì gửi lại; vẫn đầy thì dừng lại, không chạy; không áp kết quả cho task khác `type`; áp `progress` một lần rồi gửi phần còn lại; `sessionStorage` cũng lỗi thì vẫn dừng, không lỗi thoát ra; giới hạn 5 lần mà không bỏ được → dừng, trang sau bỏ task (`onTaskDropped`); không có handler mà không bỏ được → dừng, không lỗi thoát ra. `app.test.ts` sửa 1 test (kết quả được giữ dưới key của account).
+
+7 lần làm hỏng `task-queue.ts`, mỗi lần chạy **cả file** `task-queue.test.ts`: bỏ bước áp (4 đỏ); không giữ khi dừng (4 đỏ); không xoá mục đã áp (2 đỏ); không so `type` (1 đỏ); bỏ `try` khi ghi `sessionStorage` (1 đỏ); bỏ `try` ở giới hạn 5 lần (1 đỏ); bỏ `try` ở nhánh không có handler (1 đỏ). Bỏ dòng truyền key trong `app.ts` → test app đỏ (chạy với `-t` — một phần).
+
+#### 5. Lỗi của chính mình
+
+- `vi.restoreAllMocks()` **không gỡ** spy đặt trên `sessionStorage` / `localStorage` của happy-dom: spy của test "sessionStorage cũng lỗi" rò sang test sau và làm nó đỏ (chạy riêng thì xanh). Đổi sang `mockRestore()` tường minh — cả ở test `logInfo` của §2.AV (cùng kiểu spy, là test cuối của nhóm nên chưa lộ).
+- Một lệnh `awk '{print length($0)>0}'` lúc kiểm tài liệu §2.AV đã **ghi ra file `0`** ở thư mục gốc repo (`>` trong awk là chuyển hướng). Phát hiện ở `git status`, đã chuyển vào scratchpad.
+- Bản nháp đầu của một test có đoạn thừa (gọi `sailThenFill` hai lần) — sửa trước khi chạy.
+
+#### 6. Đã kiểm
+
+`npx vitest run`: 44 file, 1251 pass. `npm run typecheck` (cả hai cấu hình): exit 0. `prettier --check` sạch trên mọi file `.ts` đã sửa. Sau khi xoá, `grep "add-script\|addScript"` trong `src`, `build`, cấu hình: 0 dòng. `grep "sessionStorage.clear\|localStorage.clear\|new TaskRunner("` ngoài test: chỉ một `TaskRunner` (`app.ts`, có truyền key), không chỗ nào xoá sạch `sessionStorage`.
+
+#### 7. Còn lại, chưa đo
+
+- Quota riêng của `sessionStorage` trong Chrome: chỉ từ tài liệu; với Firefox kiểu cũ (quota chung) thì không giữ được gì, như trước.
+- `sessionStorage` thuộc từng tab: nếu tab khác lấy `TabLock` trong lúc trang tải lại, tab đó có thể chạy task (không thấy kết quả giữ lại).
+- Toast `resultNotRecorded` vẫn ghi `"…" ran` — với task không có handler thì task chưa chạy.
+- Không thử gì trên game hay trình duyệt. `dist/` không có đợt này.
 
 ## 3. Phase 2 — UI
 
@@ -3147,7 +3288,10 @@ Cách đối chiếu đề xuất: với mỗi town, so từng phần game hiể
 ◐ 25/11     §2.AP                  Crawl Page + Crawl Research (mọi nhánh research); V khớp game trên 1 account; L không làm, P bỏ — commit `6ad3365`, `b3c960f`, đã push; có trong `dist/` 25/11 17:01–17:02; người dùng đã chạy crawl
 ◐ 26/11     §2.AQ                  viết `8d0293d`; sửa comment token của Research; +5 test Crawl; comment `barbarian.ts`; README + summary tới §2.AP — commit `3a7d2ae` (28/11), đã push 28/11
 ◐ 26–27/11  §2.AR                  review 4 agent, sửa mọi phát hiện trừ `parseFinances` (chờ Crawl Research mới); review theo workflow và sửa (phần 10); 1192 test — commit `3a7d2ae` + `64a1135` (28/11), đã push 28/11, chưa thử trên game
-◐ 01/12     §2.AT                  tám chỗ thiếu test: hai đã được phủ, sáu có test mới (3 file mới), mỗi test đã thấy đỏ; tách `extensionManifest()`; 1225 test — commit `8cde7d2` (tài liệu ở commit sau), chưa push
+◐ 01/12     §2.AT                  tám chỗ thiếu test: hai đã được phủ, sáu có test mới (3 file mới), mỗi test đã thấy đỏ; tách `extensionManifest()`; 1225 test — commit `8cde7d2` (tài liệu `5b810c2`), đã push (kiểm 02/12)
+◐ 02/12     §2.AU                  bảy lỗi đã biết (A–G): runner dừng khi không ghi được kết quả, TabLock, Pirate và lỗi mạng, AP, thứ tự preview, confirm, span sản lượng; 1241 test — chưa commit
+◐ 02/12     §2.AV                  `logInfo` không ném khi storage đầy (hết gửi lại trong trang); gỡ setting IkaLogs; xoá hai key không còn đọc; 1244 test — chưa commit
+◐ 02/12     §2.AW                  kết quả không ghi được giữ trong `sessionStorage`, trang sau áp thay vì gửi lại; bỏ task khi storage đầy dừng runner thay vì lặp mãi; xoá `add-script.ts`; 1251 test — chưa commit
 ◐ 29/11     §2.AS                  Start Timer của Build không bật khi không có gì để xây (trước đó chạy mãi sau shipment của Transport); 1197 test — commit `a796cf0` + `df023e0`, đã push (kiểm 01/12); có trong `dist/` 30/11 13:30; chưa thử trên game
 ⬜ Chờ người dùng thử:     *(01/12: bản cần cài giờ là `dist/` người dùng build lại 01/12 (cùng nội dung với bản 30/11 13:30), có tới §2.AS; danh sách thử theo khu vực ở `docs/session-handover.md` mục G. 25/11: bản cần cài là `dist/` 25/11 17:01, có tới §2.AP; chưa có lượt thử theo danh sách này)* §2.R → §2.AB trên game (cài lại cả hai userscript từ `dist/` build 22/10 — bản 05/10 02:03 không có §2.Y trở đi); riêng E: một lần thành công (ô phải tự chuyển sang đang nâng), một lần bị từ chối, rồi Bug Report (file không còn token); danh sách thử của §2.X ở cuối mục đó
 ⬜ Lượt sau của review:    các mục 💡 trong `sample/review-source/review-src-2026-10-04.md` (22/10: ba mục đã sửa ở §2.Z; còn lại cần số đo hoặc người dùng chọn — handover §7)
