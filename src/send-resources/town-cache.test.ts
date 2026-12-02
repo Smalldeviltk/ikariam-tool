@@ -13,9 +13,11 @@ const store = globalStore;
 
 /** Stand in for the game's own state object. */
 function mockModel(wine: number, wineSpendings: number): void {
-  Object.assign(window, { ikariam: {
-    model: { currentResources: { wine }, wineSpendings },
-  } });
+  Object.assign(window, {
+    ikariam: {
+      model: { currentResources: { wine }, wineSpendings },
+    },
+  });
 }
 
 /**
@@ -25,8 +27,7 @@ function mockModel(wine: number, wineSpendings: number): void {
  * off the city view it cannot tell "no press" from "cannot see the press" and
  * would otherwise cache the tavern's gross draw.
  */
-const CITY_VIEW =
-  `<div id="position18" class="position18 building carpentering level50"></div>`;
+const CITY_VIEW = `<div id="position18" class="position18 building carpentering level50"></div>`;
 
 beforeEach(() => {
   localStorage.clear();
@@ -36,7 +37,8 @@ beforeEach(() => {
 
 describe("recordCurrentTown", () => {
   it("snapshots the town on screen from ikariam.model", () => {
-    document.body.innerHTML = CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
+    document.body.innerHTML =
+      CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
     mockModel(32495, 525);
 
     const entry = recordCurrentTown(store);
@@ -48,7 +50,8 @@ describe("recordCurrentTown", () => {
   });
 
   it("normalises a negative wineSpendings to a positive drain", () => {
-    document.body.innerHTML = CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
+    document.body.innerHTML =
+      CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
     mockModel(1000, -350);
     expect(recordCurrentTown(store)?.consume).toBe(350);
   });
@@ -56,13 +59,15 @@ describe("recordCurrentTown", () => {
   it("records a town that consumes nothing", () => {
     // 0 is a legitimate value (no tavern), so the guard must test for null
     // rather than falsiness or the town would never be recorded.
-    document.body.innerHTML = CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
+    document.body.innerHTML =
+      CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
     mockModel(0, 0);
     expect(recordCurrentTown(store)).toMatchObject({ stock: 0, consume: 0 });
   });
 
   it("records nothing when the model is unavailable", () => {
-    document.body.innerHTML = CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
+    document.body.innerHTML =
+      CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
     expect(recordCurrentTown(store)).toBeNull();
     expect(loadTownStats(store)).toEqual({});
   });
@@ -73,14 +78,17 @@ describe("recordCurrentTown", () => {
   });
 
   it("records from the ordinal keys the live model uses", () => {
-    document.body.innerHTML = CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
-    Object.assign(window, { ikariam: {
-      model: {
-        currentResources: { resource: 900, 1: 4321 },
-        maxResources: { resource: 50_000, 1: 60_000 },
-        wineSpendings: 200,
+    document.body.innerHTML =
+      CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
+    Object.assign(window, {
+      ikariam: {
+        model: {
+          currentResources: { resource: 900, 1: 4321 },
+          maxResources: { resource: 50_000, 1: 60_000 },
+          wineSpendings: 200,
+        },
       },
-    } });
+    });
     expect(recordCurrentTown(store)).toMatchObject({
       stock: 4321,
       consume: 200,
@@ -89,46 +97,55 @@ describe("recordCurrentTown", () => {
   });
 
   it("records what a wine island makes an hour", () => {
-    document.body.innerHTML = CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
-    Object.assign(window, { ikariam: {
-      model: {
-        currentResources: { 1: 4321 },
-        wineSpendings: 111,
-        producedTradegood: 1,
-        tradegoodProduction: 0.168,
+    document.body.innerHTML =
+      CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
+    Object.assign(window, {
+      ikariam: {
+        model: {
+          currentResources: { 1: 4321 },
+          wineSpendings: 111,
+          producedTradegood: 1,
+          tradegoodProduction: 0.168,
+        },
       },
-    } });
+    });
     expect(recordCurrentTown(store)?.production).toBeCloseTo(604.8, 6);
     expect(loadTownStats(store)["W-Athens"].production).toBeCloseTo(604.8, 6);
   });
 
   it("records 0 production off a wine island", () => {
-    document.body.innerHTML = CITY_VIEW + `<div id="js_cityBread">M-Corinth</div>`;
-    Object.assign(window, { ikariam: {
-      model: {
-        currentResources: { 1: 900 },
-        wineSpendings: 166,
-        producedTradegood: 3,
-        tradegoodProduction: 0.7564779,
+    document.body.innerHTML =
+      CITY_VIEW + `<div id="js_cityBread">M-Corinth</div>`;
+    Object.assign(window, {
+      ikariam: {
+        model: {
+          currentResources: { 1: 900 },
+          wineSpendings: 166,
+          producedTradegood: 3,
+          tradegoodProduction: 0.7564779,
+        },
       },
-    } });
+    });
     expect(recordCurrentTown(store)?.production).toBe(0);
   });
 
   it("leaves production out when the model does not carry it", () => {
-    document.body.innerHTML = CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
+    document.body.innerHTML =
+      CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
     mockModel(1000, 100);
     expect(recordCurrentTown(store)).not.toHaveProperty("production");
   });
 
   it("leaves capacity out when the model does not carry it", () => {
-    document.body.innerHTML = CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
+    document.body.innerHTML =
+      CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
     mockModel(1000, 100);
     expect(recordCurrentTown(store)).not.toHaveProperty("capacity");
   });
 
   it("overwrites the previous snapshot for the same town", () => {
-    document.body.innerHTML = CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
+    document.body.innerHTML =
+      CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
     mockModel(1000, 100);
     recordCurrentTown(store);
     mockModel(2000, 100);
@@ -285,17 +302,20 @@ describe("name and figures come from one source", () => {
     () => {
       // The breadcrumb still shows the previous town while the model has
       // already moved on — exactly what a view swap looks like in flight.
-      document.body.innerHTML = CITY_VIEW + `<div id="js_cityBread">STALE-Corinth</div>`;
-      Object.assign(window, { ikariam: {
-        model: {
-          currentResources: { wine: 5000 },
-          wineSpendings: 300,
-          relatedCityData: {
-            selectedCity: "city_1",
-            city_1: { id: 1, name: "W-Athens", relationship: "ownCity" },
+      document.body.innerHTML =
+        CITY_VIEW + `<div id="js_cityBread">STALE-Corinth</div>`;
+      Object.assign(window, {
+        ikariam: {
+          model: {
+            currentResources: { wine: 5000 },
+            wineSpendings: 300,
+            relatedCityData: {
+              selectedCity: "city_1",
+              city_1: { id: 1, name: "W-Athens", relationship: "ownCity" },
+            },
           },
         },
-      } });
+      });
 
       recordCurrentTown(store);
       const stats = loadTownStats(store);
@@ -306,7 +326,8 @@ describe("name and figures come from one source", () => {
   );
 
   it("falls back to the breadcrumb when the model has no name", () => {
-    document.body.innerHTML = CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
+    document.body.innerHTML =
+      CITY_VIEW + `<div id="js_cityBread">W-Athens</div>`;
     mockModel(1234, 100);
     expect(recordCurrentTown(store)?.stock).toBe(1234);
     expect(loadTownStats(store)["W-Athens"]).toBeTruthy();

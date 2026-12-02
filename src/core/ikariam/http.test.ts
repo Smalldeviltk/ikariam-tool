@@ -290,7 +290,8 @@ describe("the bridge between the two scripts", () => {
         ok: true,
         status: 200,
         headers: { get: () => "text/html" },
-        text: async () => JSON.stringify([["updateGlobalData", { id: 297034 }]]),
+        text: async () =>
+          JSON.stringify([["updateGlobalData", { id: 297034 }]]),
       }));
 
       await sender.fetchTown(297034);

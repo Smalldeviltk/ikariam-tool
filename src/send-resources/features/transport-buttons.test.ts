@@ -143,7 +143,8 @@ describe("addTransportButtons", () => {
 
     expect(addTransportButtons()).toBe(true);
     expect(
-      document.querySelector(".ika-transport-buttons")!.parentElement!.className,
+      document.querySelector(".ika-transport-buttons")!.parentElement!
+        .className,
     ).toBe("resource-row");
   });
 

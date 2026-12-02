@@ -72,9 +72,7 @@ function reportUserscripts() {
   console.log("");
   console.log("Tampermonkey (Edge)");
   for (const script of USERSCRIPTS) console.log(`  ${script.output}`);
-  console.log(
-    "  Install: open the .user.js file in Edge, or drag it onto the",
-  );
+  console.log("  Install: open the .user.js file in Edge, or drag it onto the");
   console.log("  Tampermonkey dashboard. Remove any older copy first —");
   console.log("  Tampermonkey keys scripts by @name + @namespace, so a rename");
   console.log("  installs as a second script and both would run at once.");

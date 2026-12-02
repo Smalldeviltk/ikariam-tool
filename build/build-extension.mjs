@@ -45,7 +45,10 @@ const alias = {
 };
 
 /** Matches every world on every Gameforge TLD, as the userscripts do. */
-const MATCHES = ["*://*.ikariam.gameforge.com/*", "*://*.ikariam.gameforge.de/*"];
+const MATCHES = [
+  "*://*.ikariam.gameforge.com/*",
+  "*://*.ikariam.gameforge.de/*",
+];
 
 /**
  * Each entry stamps the version of the script it actually contains. The
@@ -160,7 +163,10 @@ export async function buildExtension() {
 }
 
 // Run directly (`node build/build-extension.mjs`) but not when imported.
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   await buildExtension();
   console.log(
     "Done. Load dist/extension/ via chrome://extensions -> Load unpacked.",

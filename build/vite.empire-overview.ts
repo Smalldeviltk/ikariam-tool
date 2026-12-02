@@ -1,6 +1,12 @@
 import { defineConfig } from "vite";
 import monkey from "vite-plugin-monkey";
-import { alias, excludeBoard, includeServers, rootDir, versions } from "./shared";
+import {
+  alias,
+  excludeBoard,
+  includeServers,
+  rootDir,
+  versions,
+} from "./shared";
 
 /**
  * Keep the original's two `@require` URLs, in this order — jQuery UI patches
