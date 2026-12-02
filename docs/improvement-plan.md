@@ -4,9 +4,9 @@
 >
 > **01/12 — tài liệu:** `docs/session-handover.md` giờ chỉ ghi **các việc tồn đọng** (tiếng Anh); bản handover đầy đủ tới 29/11 (§0–§43: số đo trên game, quyết định đã chốt, bẫy môi trường, lịch sử từng đợt) giữ nguyên ở `docs/backup/session-handover.md`. **Mọi chỗ ghi "handover §N" trong file này là mục của bản backup đó.** Bốn file tài liệu (file này, handover, `README.md`, `project-summary.md`) gộp dòng: mỗi đoạn / mục danh sách một dòng; việc gộp dòng không đổi nội dung hiển thị (đã so). Các chỗ cập nhật nội dung là những dòng ghi 01/12.
 >
-> **Mới nhất (§2.AZ — 02/12; CHƯA commit):** câu `stockTitle` đúng với số board lưu; Auto Build Settings: tiêu đề popup theo dropdown, dropdown có dòng town đang mở khi danh sách không có nó; Auto Wine và CSV Crawl Wine tính cả rượu board thấy trên biển (gửi tay); file Import giữ qua reload; toast Bug Report ngắn hơn (đo: account 23 ký tự, không có `createPopup`, không có form → 14,8 s; có thêm dòng Quick upgrades thì vẫn chạm 15 s); sức chứa tàu lưu theo account. 1273 → 1290 test.
+> **Mới nhất (§2.AZ — 02/12; lúc viết chưa commit; sau đó commit `f9e9773` (code + test), tài liệu `39789eb`, chưa push (kiểm 02/12)):** câu `stockTitle` đúng với số board lưu; Auto Build Settings: tiêu đề popup theo dropdown, dropdown có dòng town đang mở khi danh sách không có nó; Auto Wine và CSV Crawl Wine tính cả rượu board thấy trên biển (gửi tay); file Import giữ qua reload; toast Bug Report ngắn hơn (đo: account 23 ký tự, không có `createPopup`, không có form → 14,8 s; có thêm dòng Quick upgrades thì vẫn chạm 15 s); sức chứa tàu lưu theo account. 1273 → 1290 test.
 >
-> **Trước đó (§2.AY — 02/12; CHƯA commit):** hai file cấu hình Vite của userscript import `./shared.ts` có đuôi và `versions.json` có `with { type: "json" }`, nên đọc được bằng `configLoader: 'native'` — hết cảnh báo khi build; `tsconfig.json` thêm `allowImportingTsExtensions`. Build như vậy giống từng byte với `dist/` hiện tại.
+> **Trước đó (§2.AY — 02/12; lúc viết chưa commit; sau đó commit `bb3a902`, tài liệu `39789eb`, chưa push (kiểm 02/12)):** hai file cấu hình Vite của userscript import `./shared.ts` có đuôi và `versions.json` có `with { type: "json" }`, nên đọc được bằng `configLoader: 'native'` — hết cảnh báo khi build; `tsconfig.json` thêm `allowImportingTsExtensions`. Build như vậy giống từng byte với `dist/` hiện tại.
 >
 > **Trước đó (§2.AX — 02/12; lúc viết chưa commit; sau đó commit `47e6bdb` (code + test) và `3a9e170` (tài liệu), chưa push (kiểm 02/12); có trong `dist/` người dùng build 02/12 14:16 và 14:32):** jQuery của test về 2.2.4 (người dùng đã nâng lên 4 ở `21031c9`; userscript vẫn nạp 2.2.4 từ CDN), happy-dom 21 tải iframe trong `startup.test.ts`; Auto Wine tính rượu tool đã gửi mà chưa tới; `wine-transport.js` đọc đúng tên có dấu phẩy và bỏ town không có số; Scan đi bộ đi tiếp sau khi trang tải lại; toast Bug Report ngắn lại; Transport Settings hiện `—` cho town board chưa có số; R: có, để sau; chốt chặn "chỉ chạy khi gọi trực tiếp" của tool và của `build-extension.mjs` hết hỏng qua symlink. 1251 → 1273 test.
 >
@@ -61,6 +61,8 @@
 > **§2.Y — 17/10, commit `21464dd` (tài liệu `534f066`), đã push; chưa build vào `dist/`, chưa thử trên game):** hai chỉnh sửa người dùng yêu cầu — **Auto Wine gửi cho town còn ít giờ rượu nhất trước** (trước đó theo thứ tự cấu hình), và **hộp thoại Auto Build Settings rộng tối đa 1250px**, cột đầu "List Building" ghim bên trái, các cột town cuộn ngang. 698 → 699 test.
 >
 > Đã xong: Phase 1 · Phase 2 phần panel (2.1–2.5) và phần board (2.6, 2.8) · A, B, C, D, E, H, J, K, S, T · R (mức tối thiểu) · U (thêm cấp > 50 từ s303) · **§2.A cảng biển** · §2.E → §2.W · **§2.X review toàn bộ `src` và sửa (05/10)**. **Người dùng thử trên game 04/10 sáng: "tạm ok"** (§2.Q) — từ §2.R trở đi **chưa thử** như một lượt; riêng nút ▲ (E) người dùng đã bấm thử và báo lỗi, sửa ở §2.V. **Bản extension Chrome chưa từng load được** cho tới §2.W (manifest sai từ đầu) — mọi lần thử trên game tới nay là bản userscript. Còn lại: 2.7 (chỉ làm khi có lỗi cụ thể) · V (◐: khớp game trên 1 account, §2.AP) · phần U còn thiếu số (§2.U phần 4) · R: kênh cập nhật riêng (chờ người dùng). **Không làm lúc này** (người dùng chọn 04/10): F, G, I, M, N, O, Q. **Không làm** (người dùng chọn 25/11, §2.AP): L (tự điền tàu khi tấn công — cần chiến thuật), P (bỏ — game đã có captcha).
+>
+> Git (02/12, cuối ngày, đã kiểm): `git fetch` rồi `origin/refactor` = `21031c9`, `HEAD` = `39789eb`, ahead 5 / behind 0 — **chưa push**: §2.AX (`47e6bdb`, tài liệu `3a9e170`), §2.AY (`bb3a902`), §2.AZ (`f9e9773`), tài liệu của hai đợt sau (`39789eb`). Không còn gì chưa commit ngoài lần sửa tài liệu này. `dist/` vẫn là bản 14:32 (có §2.AX; grep `ikaKeptWineImport` trong userscript: 0 — không có §2.AZ).
 >
 > Git (02/12, chiều muộn, đã kiểm): `git fetch` rồi `origin/refactor` = `21031c9`, `HEAD` = `3a9e170`, ahead 2 / behind 0 — §2.AX là `47e6bdb` (code + test) và `3a9e170` (tài liệu), **chưa push**. **Chưa commit: §2.AY** (4 file), **§2.AZ** (14 file trong `src`) và tài liệu. `dist/` người dùng build lại 02/12 14:16 rồi 14:32 — có §2.AX.
 >
@@ -3086,7 +3088,7 @@ Mỗi lần làm hỏng qua `break.mjs` (trả file, so từng byte), chạy tr�
 
 ### 2.AY Cấu hình Vite đọc được bằng `configLoader: 'native'` (02/12/2026)
 
-**CHƯA commit.** 4 file: `build/vite.send-resources.ts`, `build/vite.empire-overview.ts`, `build/shared.ts`, `tsconfig.json`. Không đổi test (1273). Bản tiếng Anh: `docs/session-handover.md` mục A, C.
+**Commit:** lúc viết chưa commit; sau đó commit `bb3a902`, tài liệu `39789eb`, chưa push (kiểm 02/12). 4 file: `build/vite.send-resources.ts`, `build/vite.empire-overview.ts`, `build/shared.ts`, `tsconfig.json`. Không đổi test (1273). Bản tiếng Anh: `docs/session-handover.md` mục A, C.
 
 #### 1. Yêu cầu
 
@@ -3113,7 +3115,7 @@ Người dùng chạy `npm run build` (02/12 14:16) và dán output. Build ra đ
 
 ### 2.AZ Câu `stockTitle`; tiêu đề và dropdown của Auto Build Settings; rượu gửi tay; CSV cộng rượu trên biển; file Import qua reload; toast ngắn hơn; sức chứa tàu theo account (02/12/2026)
 
-**CHƯA commit** (cùng §2.AY). 14 file trong `src` (7 file code: `core/data-transfer.ts`, `app.ts`, `features/auto-wine.ts`, `game-state.ts`, `messages.ts`, `ship-capacity.ts`, `ui/dialogs.ts`; 7 file test). 1273 → 1290 test, 45 file. Bản tiếng Anh: `docs/session-handover.md` mục C, D. Thêm 1 dòng ghi chú ở đầu `tools/wine-transport.js` (cột `stock` giờ đã cộng rượu trên biển).
+**Commit:** lúc viết chưa commit; sau đó commit `f9e9773` (code + test), tài liệu `39789eb`, chưa push (kiểm 02/12). 13 file trong `src` (7 file code: `core/data-transfer.ts`, `app.ts`, `features/auto-wine.ts`, `game-state.ts`, `messages.ts`, `ship-capacity.ts`, `ui/dialogs.ts`; 6 file test) và `tools/wine-transport.js` (một dòng ghi chú) — 14 file trong commit. *(Bản ghi lúc commit nói "14 file trong `src` (7 code, 7 test)" — sai, sửa 02/12.)* 1273 → 1290 test, 45 file. Bản tiếng Anh: `docs/session-handover.md` mục C, D. Thêm 1 dòng ghi chú ở đầu `tools/wine-transport.js` (cột `stock` giờ đã cộng rượu trên biển).
 
 #### 1. Yêu cầu
 
@@ -3430,8 +3432,8 @@ Cách đối chiếu đề xuất: với mỗi town, so từng phần game hiể
 ◐ 02/12     §2.AV                  `logInfo` không ném khi storage đầy (hết gửi lại trong trang); gỡ setting IkaLogs; xoá hai key không còn đọc; 1244 test — commit `c562bf9` + `4f2f50e`, đã push (kiểm 02/12); có trong `dist/` 02/12 12:50–12:51 (grep, người dùng build); chưa thử trên game
 ◐ 02/12     §2.AW                  kết quả không ghi được giữ trong `sessionStorage`, trang sau áp thay vì gửi lại; bỏ task khi storage đầy dừng runner thay vì lặp mãi; xoá `add-script.ts`; 1251 test — commit `c562bf9` + `4f2f50e`, đã push (kiểm 02/12); có trong `dist/` 02/12 12:50–12:51 (grep, người dùng build); chưa thử trên game
 ◐ 02/12     §2.AX                  jQuery test về 2.2.4; rượu trên biển (chuyến tool gửi); `wine-transport.js` (dấu phẩy, ô trống); Scan đi bộ đi tiếp sau reload; toast Bug Report; ô `—`; 1273 test — commit `47e6bdb` + `3a9e170`, chưa push; có trong `dist/` 02/12 14:16 và 14:32 (grep); chưa thử trên game
-◐ 02/12     §2.AY                  cấu hình Vite đọc được bằng `configLoader: 'native'` (hết cảnh báo khi build) — chưa commit
-◐ 02/12     §2.AZ                  `stockTitle`; tiêu đề + dropdown Auto Build Settings; rượu gửi tay (board); CSV cộng rượu trên biển; file Import qua reload; toast; sức chứa tàu theo account; 1290 test — chưa commit
+◐ 02/12     §2.AY                  cấu hình Vite đọc được bằng `configLoader: 'native'` (hết cảnh báo khi build) — commit `bb3a902`, chưa push; chưa có trong `dist/`
+◐ 02/12     §2.AZ                  `stockTitle`; tiêu đề + dropdown Auto Build Settings; rượu gửi tay (board); CSV cộng rượu trên biển; file Import qua reload; toast; sức chứa tàu theo account; 1290 test — commit `f9e9773` + `39789eb`, chưa push; chưa có trong `dist/`; chưa thử trên game
 ◐ 29/11     §2.AS                  Start Timer của Build không bật khi không có gì để xây (trước đó chạy mãi sau shipment của Transport); 1197 test — commit `a796cf0` + `df023e0`, đã push (kiểm 01/12); có trong `dist/` 30/11 13:30; chưa thử trên game
 ⬜ Chờ người dùng thử:     *(01/12: bản cần cài giờ là `dist/` người dùng build lại 01/12 (cùng nội dung với bản 30/11 13:30), có tới §2.AS; danh sách thử theo khu vực ở `docs/session-handover.md` mục G. 25/11: bản cần cài là `dist/` 25/11 17:01, có tới §2.AP; chưa có lượt thử theo danh sách này)* §2.R → §2.AB trên game (cài lại cả hai userscript từ `dist/` build 22/10 — bản 05/10 02:03 không có §2.Y trở đi); riêng E: một lần thành công (ô phải tự chuyển sang đang nâng), một lần bị từ chối, rồi Bug Report (file không còn token); danh sách thử của §2.X ở cuối mục đó
 ⬜ Lượt sau của review:    các mục 💡 trong `sample/review-source/review-src-2026-10-04.md` (22/10: ba mục đã sửa ở §2.Z; còn lại cần số đo hoặc người dùng chọn — handover §7)
