@@ -148,7 +148,7 @@ Still open: the town switch that does not land (M-Eretria four times on 30/10; o
 - No `@ts-nocheck`, `@ts-ignore` or `@ts-expect-error` anywhere
 - `src/core/**` and `src/send-resources/**` pass **full strict mode**; `src/empire-overview/**` is held to the base config (see README, "Type strictness")
 - Prettier-clean, except five files that were off its format before the rule was applied and are left alone: `core/ikariam/http.test.ts`, `features/transport-buttons.test.ts`, `town-cache.test.ts`, and the two Vite configs in `build/`
-- `refactor` is the working branch; after `git fetch`, `origin/refactor` = `5b810c2` (checked 02/12; the 01/12 documentation changes and test round, `c346fe6` to `5b810c2`, pushed); the 02/12 defect rounds (plan §2.AU to §2.AW) are not committed
+- `refactor` is the working branch; after `git fetch`, `origin/refactor` = `4f2f50e` (checked 02/12; the 01/12 documentation changes and test round, `c346fe6` to `5b810c2`, and the 02/12 defect rounds of plan §2.AU to §2.AW, `c562bf9` and `4f2f50e`, pushed)
 
 ## Remaining work
 
