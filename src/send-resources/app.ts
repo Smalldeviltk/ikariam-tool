@@ -26,7 +26,7 @@ import {
   setNotificationEnabled,
 } from "@core/notifications";
 import { TabLock, TaskRunner, type TaskType } from "@core/task-queue";
-import { showToast } from "@core/ui/window";
+import { showToast, TOAST_MAX_MS, toastDuration } from "@core/ui/window";
 
 import {
   AUTO_WINE,
@@ -235,11 +235,13 @@ const KEY_AUTO_BUILD = "KeyB";
 const KEY_SAFEHOUSE = "KeyS";
 
 /**
- * How much of the newest bug the confirmation toast shows. The whole list is
+ * The most of the newest bug the confirmation toast shows. The whole list is
  * in the file; 800 characters of it kept every such toast up for its 15 s
- * cap.
+ * cap. Less when the rest of the message leaves less room (`bugReportToast`).
  */
 const BUG_NEWEST_PREVIEW_CHARS = 40;
+/** Shorter than this, the newest bug is left out rather than cut to a stub. */
+const BUG_NEWEST_MIN_CHARS = 12;
 /** Bug Report's file name starts with this, then the account and the time. */
 const BUG_REPORT_FILE_PREFIX = "ikariam-bug-report";
 /** Crawl's wine file name starts with this, then the account and the time. */
@@ -699,6 +701,33 @@ async function queueWineTransport(fromTown: string | null): Promise<void> {
   refreshQueueView();
   releaseCaptchaHoldOnStart();
   if (!isAutoStart()) toggleQueueRunner();
+}
+
+/**
+ * Bug Report's confirmation, kept under the toast's cap: the newest bug is
+ * cut to the room the rest leaves — at most `BUG_NEWEST_PREVIEW_CHARS`, and
+ * left out below `BUG_NEWEST_MIN_CHARS`. A fixed cut still ran to the cap
+ * with a long account name, no `createPopup` and the board's quick upgrades.
+ */
+function bugReportToast(
+  filename: string,
+  count: number,
+  newestText: string,
+  captured: Parameters<typeof BUG_REPORT.saved>[3],
+): string {
+  const cut = (chars: number) =>
+    newestText.length > chars
+      ? newestText.slice(0, chars - 1) + "…"
+      : newestText;
+  for (
+    let chars = Math.min(BUG_NEWEST_PREVIEW_CHARS, newestText.length);
+    chars >= BUG_NEWEST_MIN_CHARS;
+    chars--
+  ) {
+    const message = BUG_REPORT.saved(filename, count, cut(chars), captured);
+    if (toastDuration(message) < TOAST_MAX_MS) return message;
+  }
+  return BUG_REPORT.saved(filename, count, "", captured);
 }
 
 /**
@@ -1316,12 +1345,8 @@ function registerUiActions(): void {
         null,
       );
       const newestText = newest ? `[${newest.kind}] ${newest.message}` : "";
-      const newestLine =
-        newestText.length > BUG_NEWEST_PREVIEW_CHARS
-          ? newestText.slice(0, BUG_NEWEST_PREVIEW_CHARS - 1) + "…"
-          : newestText;
       clearBugs();
-      showToast(BUG_REPORT.saved(filename, bugs.length, newestLine, report));
+      showToast(bugReportToast(filename, bugs.length, newestText, report));
     },
     "bug.clear": () => {
       clearBugs();

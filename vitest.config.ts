@@ -1,5 +1,5 @@
 import { defineConfig } from "vitest/config";
-import { alias } from "./build/shared";
+import { alias } from "./build/shared.ts";
 
 export default defineConfig({
   resolve: { alias },

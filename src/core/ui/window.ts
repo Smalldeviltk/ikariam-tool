@@ -389,7 +389,7 @@ export const TOAST_STACK_ID = "ika-toast-stack";
 /** How long a toast stays: a base, plus reading time for longer messages. */
 const TOAST_BASE_MS = 4000;
 const TOAST_MS_PER_CHARACTER = 50;
-const TOAST_MAX_MS = 15000;
+export const TOAST_MAX_MS = 15000;
 
 /** Length of the fade-out, matching the CSS transition. */
 const TOAST_FADE_MS = 400;

@@ -4399,6 +4399,97 @@ describe("Bug Report", () => {
     },
   );
 
+  it(
+    "REGRESSION: stays under the cap with the board's quick upgrades too, " +
+      "cutting the newest bug to the room left - a fixed cut ran to the cap",
+    async () => {
+      document
+        .querySelector(".avatarName a")!
+        .setAttribute("title", "A23CharacterAccountName");
+      await startWith({});
+      (window as unknown as { ikariam?: unknown }).ikariam = {};
+      localStorage.setItem(
+        "ikaQuickUpgradeTrace",
+        JSON.stringify(
+          Array.from({ length: 5 }, (_, i) => ({
+            at: "2026-10-04T10:00:00.000Z",
+            cityId: "297034",
+            buildingView: "academy",
+            position: String(i),
+            viewResponse: "[]",
+            upgradeButton: "",
+            upgradeLink: "?x",
+            upgradeResponse: "[]",
+            outcome: { started: true, reason: null },
+            error: null,
+          })),
+        ),
+      );
+      const { reportBug } = await import("@core/bug-report");
+      const { toastDuration } = await import("@core/ui/window");
+      for (let i = 0; i < 12; i++) {
+        vi.setSystemTime(Date.now() + 1000);
+        reportBug(
+          "manual",
+          new Error(`Failure number ${i} ` + "x".repeat(200)),
+        );
+      }
+
+      await pressBugReport();
+
+      const toast = showToast.mock.lastCall![0] as string;
+      expect(toast).toContain("Quick upgrades: 5.");
+      expect(toast).toContain("createPopup not readable");
+      const newest = toast
+        .split("\n")
+        .find((line) => line.startsWith("Newest: "));
+      // Cut shorter than the usual 40, but still there.
+      expect(newest).toMatch(/^Newest: \[manual\] Fail.*…$/);
+      expect(newest!.length).toBeLessThan("Newest: ".length + 40);
+      expect(toastDuration(toast)).toBeLessThan(15_000);
+    },
+  );
+
+  it.each([
+    // Room for a few characters of it, fewer than the shortest piece shown.
+    ["a few characters of room", "An" + "x".repeat(38) + "ZZ"],
+    ["no room at all", "An" + "x".repeat(46) + "ZZ"],
+  ])(
+    "leaves the newest bug out when not even a short piece of it fits (%s)",
+    async (_room, longName) => {
+      document.querySelector(".avatarName a")!.setAttribute("title", longName);
+      await startWith({});
+      (window as unknown as { ikariam?: unknown }).ikariam = {};
+      localStorage.setItem(
+        "ikaQuickUpgradeTrace",
+        JSON.stringify([
+          {
+            at: "2026-10-04T10:00:00.000Z",
+            cityId: "297034",
+            buildingView: "academy",
+            position: "5",
+            viewResponse: "[]",
+            upgradeButton: "",
+            upgradeLink: "?x",
+            upgradeResponse: "[]",
+            outcome: { started: true, reason: null },
+            error: null,
+          },
+        ]),
+      );
+      const { reportBug } = await import("@core/bug-report");
+      const { toastDuration } = await import("@core/ui/window");
+      reportBug("manual", new Error("x".repeat(300)));
+
+      await pressBugReport();
+
+      const toast = showToast.mock.lastCall![0] as string;
+      expect(toast).toContain(longName);
+      expect(toast).not.toContain("Newest:");
+      expect(toastDuration(toast)).toBeLessThan(15_000);
+    },
+  );
+
   it("stays under the cap in the worst case: a 23-character account, no createPopup, no form", async () => {
     document
       .querySelector(".avatarName a")!
