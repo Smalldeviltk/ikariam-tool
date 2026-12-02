@@ -4,7 +4,11 @@
 >
 > **01/12 — tài liệu:** `docs/session-handover.md` giờ chỉ ghi **các việc tồn đọng** (tiếng Anh); bản handover đầy đủ tới 29/11 (§0–§43: số đo trên game, quyết định đã chốt, bẫy môi trường, lịch sử từng đợt) giữ nguyên ở `docs/backup/session-handover.md`. **Mọi chỗ ghi "handover §N" trong file này là mục của bản backup đó.** Bốn file tài liệu (file này, handover, `README.md`, `project-summary.md`) gộp dòng: mỗi đoạn / mục danh sách một dòng; việc gộp dòng không đổi nội dung hiển thị (đã so). Các chỗ cập nhật nội dung là những dòng ghi 01/12.
 >
-> **Mới nhất (§2.AX — 02/12; CHƯA commit):** jQuery của test về 2.2.4 (người dùng đã nâng lên 4 ở `21031c9`; userscript vẫn nạp 2.2.4 từ CDN), happy-dom 21 tải iframe trong `startup.test.ts`; Auto Wine tính rượu tool đã gửi mà chưa tới; `wine-transport.js` đọc đúng tên có dấu phẩy và bỏ town không có số; Scan đi bộ đi tiếp sau khi trang tải lại; toast Bug Report ngắn lại; Transport Settings hiện `—` cho town board chưa có số; R: có, để sau; chốt chặn "chỉ chạy khi gọi trực tiếp" của tool và của `build-extension.mjs` hết hỏng qua symlink. 1251 → 1273 test.
+> **Mới nhất (§2.AZ — 02/12; CHƯA commit):** câu `stockTitle` đúng với số board lưu; Auto Build Settings: tiêu đề popup theo dropdown, dropdown có dòng town đang mở khi danh sách không có nó; Auto Wine và CSV Crawl Wine tính cả rượu board thấy trên biển (gửi tay); file Import giữ qua reload; toast Bug Report ngắn hơn (đo: account 23 ký tự, không có `createPopup`, không có form → 14,8 s; có thêm dòng Quick upgrades thì vẫn chạm 15 s); sức chứa tàu lưu theo account. 1273 → 1290 test.
+>
+> **Trước đó (§2.AY — 02/12; CHƯA commit):** hai file cấu hình Vite của userscript import `./shared.ts` có đuôi và `versions.json` có `with { type: "json" }`, nên đọc được bằng `configLoader: 'native'` — hết cảnh báo khi build; `tsconfig.json` thêm `allowImportingTsExtensions`. Build như vậy giống từng byte với `dist/` hiện tại.
+>
+> **Trước đó (§2.AX — 02/12; lúc viết chưa commit; sau đó commit `47e6bdb` (code + test) và `3a9e170` (tài liệu), chưa push (kiểm 02/12); có trong `dist/` người dùng build 02/12 14:16 và 14:32):** jQuery của test về 2.2.4 (người dùng đã nâng lên 4 ở `21031c9`; userscript vẫn nạp 2.2.4 từ CDN), happy-dom 21 tải iframe trong `startup.test.ts`; Auto Wine tính rượu tool đã gửi mà chưa tới; `wine-transport.js` đọc đúng tên có dấu phẩy và bỏ town không có số; Scan đi bộ đi tiếp sau khi trang tải lại; toast Bug Report ngắn lại; Transport Settings hiện `—` cho town board chưa có số; R: có, để sau; chốt chặn "chỉ chạy khi gọi trực tiếp" của tool và của `build-extension.mjs` hết hỏng qua symlink. 1251 → 1273 test.
 >
 > **Trước đó (§2.AW — 02/12; lúc viết chưa commit; sau đó commit `c562bf9` (code + test) và `4f2f50e` (tài liệu), đã push ngoài phiên (kiểm 02/12); cùng đợt với §2.AU, §2.AV):** kết quả runner không ghi được (storage đầy) được giữ trong `sessionStorage` và trang sau **áp kết quả thay vì chạy lại task** — đóng đường gửi lại chuyến hàng qua các lần tải trang (đọc code ở §2.AV; quota riêng của `sessionStorage` chỉ theo tài liệu, chưa đo); bỏ task khi storage đầy không còn chạy lại mãi; xoá `add-script.ts`. 1244 → 1251 test.
 >
@@ -57,6 +61,8 @@
 > **§2.Y — 17/10, commit `21464dd` (tài liệu `534f066`), đã push; chưa build vào `dist/`, chưa thử trên game):** hai chỉnh sửa người dùng yêu cầu — **Auto Wine gửi cho town còn ít giờ rượu nhất trước** (trước đó theo thứ tự cấu hình), và **hộp thoại Auto Build Settings rộng tối đa 1250px**, cột đầu "List Building" ghim bên trái, các cột town cuộn ngang. 698 → 699 test.
 >
 > Đã xong: Phase 1 · Phase 2 phần panel (2.1–2.5) và phần board (2.6, 2.8) · A, B, C, D, E, H, J, K, S, T · R (mức tối thiểu) · U (thêm cấp > 50 từ s303) · **§2.A cảng biển** · §2.E → §2.W · **§2.X review toàn bộ `src` và sửa (05/10)**. **Người dùng thử trên game 04/10 sáng: "tạm ok"** (§2.Q) — từ §2.R trở đi **chưa thử** như một lượt; riêng nút ▲ (E) người dùng đã bấm thử và báo lỗi, sửa ở §2.V. **Bản extension Chrome chưa từng load được** cho tới §2.W (manifest sai từ đầu) — mọi lần thử trên game tới nay là bản userscript. Còn lại: 2.7 (chỉ làm khi có lỗi cụ thể) · V (◐: khớp game trên 1 account, §2.AP) · phần U còn thiếu số (§2.U phần 4) · R: kênh cập nhật riêng (chờ người dùng). **Không làm lúc này** (người dùng chọn 04/10): F, G, I, M, N, O, Q. **Không làm** (người dùng chọn 25/11, §2.AP): L (tự điền tàu khi tấn công — cần chiến thuật), P (bỏ — game đã có captcha).
+>
+> Git (02/12, chiều muộn, đã kiểm): `git fetch` rồi `origin/refactor` = `21031c9`, `HEAD` = `3a9e170`, ahead 2 / behind 0 — §2.AX là `47e6bdb` (code + test) và `3a9e170` (tài liệu), **chưa push**. **Chưa commit: §2.AY** (4 file), **§2.AZ** (14 file trong `src`) và tài liệu. `dist/` người dùng build lại 02/12 14:16 rồi 14:32 — có §2.AX.
 >
 > Git (02/12, tối, đã kiểm): `git fetch` rồi `origin/refactor` = `HEAD` = `21031c9`, ahead 0 / behind 0 — sau `4f2f50e` có `8f77ef2` (prettier 7 file), `e8e86d8` (tài liệu) và `21031c9` của người dùng (`chore: upd package`: happy-dom 21, jquery 4), push ngoài phiên lúc 13:33. **Chưa commit: §2.AX** (23 file và tài liệu).
 >
@@ -3024,7 +3030,7 @@ Người dùng dán ba câu hỏi còn mở của §2.AV kèm "tiếp tục" —
 
 ### 2.AX jQuery của test về 2.2.4; bốn lỗi đã biết; ô tồn kho `—`; R "có, để sau" (02/12/2026)
 
-**CHƯA commit.** 23 file: `package.json`, `package-lock.json`, `build/build-extension.mjs`; 18 file trong `src` (11 file code, 7 file test); `tools/wine-transport.js` và file mới `tools/wine-transport.test.ts` (người dùng đồng ý tạo). 1251 → 1273 test, 44 → 45 file. Bản tiếng Anh: `docs/session-handover.md` mục A, C, D.
+**Commit:** lúc viết chưa commit; sau đó commit `47e6bdb` (code + test) và `3a9e170` (tài liệu), chưa push (kiểm 02/12); có trong `dist/` người dùng build 02/12 14:16 và 14:32. 23 file: `package.json`, `package-lock.json`, `build/build-extension.mjs`; 18 file trong `src` (11 file code, 7 file test); `tools/wine-transport.js` và file mới `tools/wine-transport.test.ts` (người dùng đồng ý tạo). 1251 → 1273 test, 44 → 45 file. Bản tiếng Anh: `docs/session-handover.md` mục A, C, D.
 
 #### 1. Yêu cầu
 
@@ -3067,7 +3073,7 @@ Mỗi lần làm hỏng qua `break.mjs` (trả file, so từng byte), chạy tr�
 
 #### 6. Đã kiểm
 
-`npx vitest run`: 45 file, 1273 pass. `npm run typecheck` (cả hai cấu hình): exit 0. `prettier --check src build tools/wine-transport.js tools/wine-transport.test.ts`: sạch. `node --check tools/wine-transport.js`: qua. Không chạy `node tools/wine-transport.js` (thư mục `input-wine-transport` có sẵn, sẽ ghi file mới vào `output-wine-transport`). `dist/`: người dùng build lại 02/12 12:50:58–12:51:06, ngoài phiên — grep userscript / extension: `ikaUnrecordedTaskResults` 1 / 1, `forgetUnreadKeys` 2 / 2, `ikaWalkScan` 0 / 0, `ikaWineAtSea` 0 / 0; Empire Overview `ikalogs.ru/js` 0 / 0 — tức là có §2.AU–§2.AW, **không có §2.AX**.
+`npx vitest run`: 45 file, 1273 pass. `npm run typecheck` (cả hai cấu hình): exit 0. `prettier --check src build tools/wine-transport.js tools/wine-transport.test.ts`: sạch. `node --check tools/wine-transport.js`: qua. Không chạy `node tools/wine-transport.js` (thư mục `input-wine-transport` có sẵn, sẽ ghi file mới vào `output-wine-transport`). `dist/`: người dùng build lại 02/12 12:50:58–12:51:06, ngoài phiên — grep userscript / extension: `ikaUnrecordedTaskResults` 1 / 1, `forgetUnreadKeys` 2 / 2, `ikaWalkScan` 0 / 0, `ikaWineAtSea` 0 / 0; Empire Overview `ikalogs.ru/js` 0 / 0 — tức là có §2.AU–§2.AW, **không có §2.AX**. *(Sau đó người dùng build lại 14:16:15 và 14:32:11–12: grep userscript / extension: `ikaWalkScan` 1 / 1, `ikaWineAtSea` 2 / 2, `No figure for this town` 1 / 1; Empire Overview `_measured` 2 / 2 — có §2.AX.)*
 
 #### 7. Còn lại, chưa đo
 
@@ -3076,7 +3082,76 @@ Mỗi lần làm hỏng qua `break.mjs` (trả file, so từng byte), chạy tr�
 - Toast (**tính** bằng đúng công thức `4000 + 50 × ký tự`, trần 15 000 ms, không đo trên trang): account 11 ký tự, 3 lỗi, chưa chụp form, createPopup đọc được → 215 ký tự, 14 750 ms; createPopup không đọc được → 246 ký tự, chạm trần; account dài hơn 5 ký tự (16) → 220 ký tự, chạm trần. Biên rất mỏng.
 - Scan đi tiếp: chỉ trong cùng tab (`sessionStorage`); việc đã gọi Scan không tự chạy tiếp (theo lựa chọn); Import của Auto Wine giữ file trong bộ nhớ nên mất khi tải lại.
 - Ô `—`: town board đã lưu `0` trước đợt này vẫn hiện `0` tới khi board cập nhật nó.
-- Không thử gì trên game hay trình duyệt. `dist/` (02/12 12:50) không có đợt này.
+- Không thử gì trên game hay trình duyệt. `dist/` (02/12 12:50) không có đợt này; `dist/` 14:16 và 14:32 thì có (phần 6).
+
+### 2.AY Cấu hình Vite đọc được bằng `configLoader: 'native'` (02/12/2026)
+
+**CHƯA commit.** 4 file: `build/vite.send-resources.ts`, `build/vite.empire-overview.ts`, `build/shared.ts`, `tsconfig.json`. Không đổi test (1273). Bản tiếng Anh: `docs/session-handover.md` mục A, C.
+
+#### 1. Yêu cầu
+
+Người dùng chạy `npm run build` (02/12 14:16) và dán output. Build ra đủ, nhưng Vite cảnh báo hai file cấu hình userscript dùng thứ mà `configLoader: 'native'` — dự định thành mặc định ở một bản Vite chính sau này — không đọc được: `import "./shared"` không có đuôi, và `import "./versions.json"` không có import attribute. Người dùng bảo sửa đúng hai chỗ đó.
+
+#### 2. Đã sửa
+
+| Chỗ | Sửa |
+| --- | --- |
+| `build/vite.send-resources.ts`, `build/vite.empire-overview.ts` | `from "./shared"` → `from "./shared.ts"` |
+| `build/shared.ts` | `import versions from "./versions.json" with { type: "json" };` |
+| `tsconfig.json` (ngoài hai chỗ được nêu, **bắt buộc**) | `"allowImportingTsExtensions": true` kèm comment — không có thì TypeScript từ chối import có đuôi `.ts`; hợp lệ vì `noEmit: true` |
+
+#### 3. Đã kiểm
+
+- `npm run typecheck` (cả hai cấu hình): exit 0. `prettier --check build tsconfig.json`: sạch. `npx vitest run`: 45 file, 1273 pass.
+- `npx vite build --config build/vite.<script>.ts --configLoader native --outDir <scratchpad>` cho từng userscript: exit 0, **không còn cảnh báo**; danh sách và thời gian các file trong `dist/` trước và sau như nhau (không đụng `dist/`).
+- Hai userscript build như vậy **giống từng byte** (`cmp`) với `dist/` người dùng build 14:16, và với `dist/` build lại 14:32 (sau lần sửa này).
+
+#### 4. Còn lại
+
+- `vitest.config.ts` cũng có cảnh báo cùng loại khi chạy test: `import "./build/shared" without a file extension (vitest.config.ts:2:23)`. Ngoài hai chỗ được nêu — chưa sửa, hỏi người dùng.
+- Extension không build qua `--configLoader native` (nó build bằng `build/build-extension.mjs`, không qua hai file cấu hình này).
+
+### 2.AZ Câu `stockTitle`; tiêu đề và dropdown của Auto Build Settings; rượu gửi tay; CSV cộng rượu trên biển; file Import qua reload; toast ngắn hơn; sức chứa tàu theo account (02/12/2026)
+
+**CHƯA commit** (cùng §2.AY). 14 file trong `src` (7 file code: `core/data-transfer.ts`, `app.ts`, `features/auto-wine.ts`, `game-state.ts`, `messages.ts`, `ship-capacity.ts`, `ui/dialogs.ts`; 7 file test). 1273 → 1290 test, 45 file. Bản tiếng Anh: `docs/session-handover.md` mục C, D. Thêm 1 dòng ghi chú ở đầu `tools/wine-transport.js` (cột `stock` giờ đã cộng rượu trên biển).
+
+#### 1. Yêu cầu
+
+Người dùng dán các mục còn mở kèm "tiếp tục". Câu `stockTitle` sửa thẳng. Hỏi hai lượt; người dùng chọn: tiêu đề popup **theo dropdown**; dropdown **thêm dòng town đang mở** khi danh sách không có nó; **rượu gửi tay (từ board)**; **CSV Crawl Wine cộng rượu trên biển**; **giữ file Import qua reload** — lần bấm Import kế tiếp dùng luôn file đã giữ; **toast ngắn hơn nữa**; **sức chứa tàu theo account**. Lượt hỏi đầu mình mô tả sai lựa chọn sức chứa tàu ("file crawl ghi cột sức chứa, tool dùng") — tool không dùng sức chứa tàu; việc làm tròn ở Import của Auto Wine, với một cờ chung cả trình duyệt — nói rõ và hỏi lại. Điểm lạ thứ hai trong file crawl 05/11 (tồn kho giống hệt giữa 09:20 và 09:50): người dùng **bỏ qua**. Điểm lạ thứ nhất (M_Pyrewood `0, 0`): §2.AX đã xử lý cả hai khả năng (chưa đo → ô trống, tool bỏ qua; đã đo và không uống → không nhận gì).
+
+#### 2. Đã sửa
+
+| # | Lỗi | Sửa | Ở đâu |
+| - | --- | --- | ----- |
+| 1 | `stockTitle` ghi "as saved at the last Scan", nhưng số là ước tính của board lúc lưu | "…as the Empire Overview board last saved it (its own estimate at that moment, not counted forward)…" | `messages.ts`, comment `ui/dialogs.ts` |
+| 2 | Tiêu đề popup Auto Build Settings đứng yên ở town mở lúc đầu khi dropdown đổi town | Đổi town thì tiêu đề đổi theo: tìm đoạn chữ bằng đúng tiêu đề đã mở, **trong khung popup nhưng ngoài `.popupContent` và ngoài phần hộp thoại tự vẽ** (bảng có `<th>` mang tên town); không thấy thì không đổi gì. Markup tiêu đề của game **chưa từng chụp** | `ui/dialogs.ts` (`setPopupTitle`, `buildDialogTitle`) |
+| 3 | Town đang mở không có trong danh sách town: dropdown hiện town đầu, bảng hiện town đang mở, chọn town đầu không làm gì | Thêm dòng đầu `<town> (on screen, not in the list)` (giá trị `openTown`), được chọn sẵn; `buildTownName` đổi giá trị đó thành town đang mở cho `showBuildTown` và `pickedBuildTown` (Clear All xoá đúng town đó) | `ui/dialogs.ts`, `messages.ts` |
+| 4 | Rượu gửi tay không được Auto Wine tính | `readBoardWineAtSea`: các chuyến board lưu ở `globalData.fleetMovements` (đích = city id, `_arrivalTime` epoch ms chưa tới, có rượu). `wineAtSeaTo` = **lớn hơn** của sổ tool và board — không bao giờ đếm hai lần (board cũng thấy chuyến của tool), có thể đếm thiếu | `game-state.ts`, `features/auto-wine.ts` |
+| 5 | CSV Crawl Wine ghi tồn kho đo được, không cộng rượu đang tới | Tồn kho **đo được** cộng `wineAtSeaTo`; town không có số vẫn để trống | `features/auto-wine.ts` (`buildWineCsv`) |
+| 6 | File Import của Auto Wine mất khi Scan đi bộ làm trang tải lại | Lưu file vào `sessionStorage` (`<account>ikaKeptWineImport`) trước Scan, xoá khi Scan xong trên trang đó. Lần bấm Import kế tiếp, nếu có file giữ chưa quá 5 phút, dùng luôn (toast `importKeptFile`), không mở hộp chọn file; file được kiểm lại như file đọc từ đĩa. Khi Scan đi tiếp xong, 5 phút của file giữ tính lại từ đầu (advisor chỉ ra: mốc ban đầu đặt trước Scan, một lượt đi bộ dài ăn hết thời gian). Câu "bấm lại" của Scan đi tiếp nhắc cả Import | `app.ts` (`keepWineImport`, `takeKeptWineImport`, `acceptWineTransportFile`), `messages.ts` |
+| 7 | Toast Bug Report vẫn chạm trần 15 s khi không đọc được `createPopup` hay tên account dài | Lỗi mới nhất 40 ký tự; "then cleared" → "cleared"; dòng form "No shipment form (open it, press again)." **Đo** bằng `toastDuration` thật: account 23 ký tự, không có `createPopup`, không có form → 216 ký tự, 14,8 s. **Tính** (cùng công thức, không đo): thêm dòng `Quick upgrades: N.` (Bug Report có bản ghi ▲ của board) → chạm 15 s, cả với account 11 ký tự; account khoảng 26 ký tự cũng chạm. Chưa hỏi có rút nữa không | `app.ts`, `messages.ts` |
+| 8 | Sức chứa tàu là cờ chung cả trình duyệt (`ika_perShipCapacity`, `ika_freighterCapacity`) — dùng cho gửi hàng, nút ±tàu, nhãn Barbarian, Auto Wine | Calibrate ghi vào store của account (`ikaPerShipCapacity`, `ikaFreighterCapacity`, nhóm `config` của bản xuất); đọc: của account → cờ chung cũ → giá trị gốc. Trước khi có state (test, đường gọi sớm) vẫn ghi/đọc cờ chung. Làm tròn theo tàu và Node v24 không đổi | `ship-capacity.ts`, `core/data-transfer.ts` |
+
+#### 3. Test, và đã thấy đỏ
+
+Mỗi lần làm hỏng qua `break.mjs` (trả file, so từng byte); những chỗ ghi `-t` là chạy một phần:
+
+- **Toast** — `app.test.ts` +1 (trường hợp xấu nhất), sửa 2 test theo câu mới: đưa lại dòng form dài; 40 → 60 ký tự; đưa lại "then cleared" → mỗi cái đỏ (`-t`). Lần đầu test trường hợp xấu nhất **đỏ thật** (221 ký tự, đúng trần) — tính tay của mình lệch vài ký tự; rút "then cleared" mới qua.
+- **Rượu gửi tay / CSV** — `game-state.test.ts` +2, `auto-wine.test.ts` +2, `startup.test.ts` +1 (xuyên suốt: `addFleetMovement` → `database.Save()` → `readBoardWineAtSea`): bỏ lọc theo town; bỏ lọc chuyến đã tới; đọc sai key; cộng thay vì lấy lớn hơn; chỉ dùng sổ tool; CSV không cộng; CSV ghi số cho town không có số → mỗi cái đỏ.
+- **Sức chứa theo account** — `ship-capacity.test.ts` +2, `data-transfer.test.ts` +1: calibrate ghi cờ chung; bỏ đọc của account; bỏ đọc cờ chung cũ; bỏ phân loại key → mỗi cái đỏ.
+- **File Import** — `app.test.ts` +4: không giữ trước Scan; không xoá sau Scan; không dùng file giữ; không xét hết hạn; không có toast; không tính lại 5 phút khi Scan đi tiếp xong → mỗi cái đỏ (`-t`). Hai test lúc đầu đỏ vì **lỗi test của mình** (mock Scan bỏ mất phần board sau Scan; khẳng định khi Scan chưa xong).
+- **Dropdown** — `app.test.ts` +4 (`openDialog` có thêm khung giống game: tiêu đề ngoài, nội dung trong `.popupContent`): không đổi tiêu đề; không nhớ tiêu đề mới; bỏ loại trừ phần nội dung; không thêm dòng town đang mở; giá trị `openTown` không đổi thành town đang mở → mỗi cái đỏ (`-t`). **Lần làm hỏng bỏ loại trừ lúc đầu xanh** (tiêu đề đứng trước nội dung nên vẫn thay đúng) — thêm test "khung không hiện tiêu đề như đã đưa thì không đổi tên gì", rồi mới đỏ. Một loạt làm hỏng đầu tiên **không chạy test nào** (mẫu `-t` viết sai hoa/thường, "203 skipped") — chạy lại với mẫu đúng.
+
+#### 4. Đã kiểm
+
+`npx vitest run`: 45 file, 1290 pass. `npm run typecheck` (cả hai cấu hình): exit 0. `prettier --check src build tools/wine-transport.js tools/wine-transport.test.ts tsconfig.json`: sạch.
+
+#### 5. Chưa đo
+
+- Markup tiêu đề popup của game: chưa chụp; nếu tiêu đề không phải đúng chữ đã đưa, tiêu đề không đổi (đã có test).
+- Rượu gửi tay: chỉ khi board đã thấy chuyến đó (view quân sự); lấy số lớn hơn nên có thể đếm thiếu; chuyến bị gọi về vẫn được tính tới giờ tới.
+- Sức chứa theo account: account chưa calibrate lại dùng cờ chung cũ (có thể là của account khác) — như trước cho tới khi calibrate.
+- Không thử gì trên game hay trình duyệt. `dist/` (14:32) không có §2.AY, §2.AZ.
 
 ## 3. Phase 2 — UI
 
@@ -3354,7 +3429,9 @@ Cách đối chiếu đề xuất: với mỗi town, so từng phần game hiể
 ◐ 02/12     §2.AU                  bảy lỗi đã biết (A–G): runner dừng khi không ghi được kết quả, TabLock, Pirate và lỗi mạng, AP, thứ tự preview, confirm, span sản lượng; 1241 test — commit `c562bf9` + `4f2f50e`, đã push (kiểm 02/12); có trong `dist/` 02/12 12:50–12:51 (grep, người dùng build); chưa thử trên game
 ◐ 02/12     §2.AV                  `logInfo` không ném khi storage đầy (hết gửi lại trong trang); gỡ setting IkaLogs; xoá hai key không còn đọc; 1244 test — commit `c562bf9` + `4f2f50e`, đã push (kiểm 02/12); có trong `dist/` 02/12 12:50–12:51 (grep, người dùng build); chưa thử trên game
 ◐ 02/12     §2.AW                  kết quả không ghi được giữ trong `sessionStorage`, trang sau áp thay vì gửi lại; bỏ task khi storage đầy dừng runner thay vì lặp mãi; xoá `add-script.ts`; 1251 test — commit `c562bf9` + `4f2f50e`, đã push (kiểm 02/12); có trong `dist/` 02/12 12:50–12:51 (grep, người dùng build); chưa thử trên game
-◐ 02/12     §2.AX                  jQuery test về 2.2.4; rượu trên biển (chuyến tool gửi); `wine-transport.js` (dấu phẩy, ô trống); Scan đi bộ đi tiếp sau reload; toast Bug Report; ô `—`; 1273 test — chưa commit
+◐ 02/12     §2.AX                  jQuery test về 2.2.4; rượu trên biển (chuyến tool gửi); `wine-transport.js` (dấu phẩy, ô trống); Scan đi bộ đi tiếp sau reload; toast Bug Report; ô `—`; 1273 test — commit `47e6bdb` + `3a9e170`, chưa push; có trong `dist/` 02/12 14:16 và 14:32 (grep); chưa thử trên game
+◐ 02/12     §2.AY                  cấu hình Vite đọc được bằng `configLoader: 'native'` (hết cảnh báo khi build) — chưa commit
+◐ 02/12     §2.AZ                  `stockTitle`; tiêu đề + dropdown Auto Build Settings; rượu gửi tay (board); CSV cộng rượu trên biển; file Import qua reload; toast; sức chứa tàu theo account; 1290 test — chưa commit
 ◐ 29/11     §2.AS                  Start Timer của Build không bật khi không có gì để xây (trước đó chạy mãi sau shipment của Transport); 1197 test — commit `a796cf0` + `df023e0`, đã push (kiểm 01/12); có trong `dist/` 30/11 13:30; chưa thử trên game
 ⬜ Chờ người dùng thử:     *(01/12: bản cần cài giờ là `dist/` người dùng build lại 01/12 (cùng nội dung với bản 30/11 13:30), có tới §2.AS; danh sách thử theo khu vực ở `docs/session-handover.md` mục G. 25/11: bản cần cài là `dist/` 25/11 17:01, có tới §2.AP; chưa có lượt thử theo danh sách này)* §2.R → §2.AB trên game (cài lại cả hai userscript từ `dist/` build 22/10 — bản 05/10 02:03 không có §2.Y trở đi); riêng E: một lần thành công (ô phải tự chuyển sang đang nâng), một lần bị từ chối, rồi Bug Report (file không còn token); danh sách thử của §2.X ở cuối mục đó
 ⬜ Lượt sau của review:    các mục 💡 trong `sample/review-source/review-src-2026-10-04.md` (22/10: ba mục đã sửa ở §2.Z; còn lại cần số đo hoặc người dùng chọn — handover §7)
