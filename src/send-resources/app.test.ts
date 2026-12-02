@@ -9,7 +9,7 @@ import {
   setFlag,
 } from "./state";
 import type { CrawlError } from "./diagnostics";
-import { AUTO_WINE, QUEUE_RUNNER } from "./messages";
+import { AUTO_WINE, QUEUE_RUNNER, SEND_DIALOG } from "./messages";
 
 // Silence the logger, but keep its other exports (its storage key is read by
 // the data export).
@@ -498,6 +498,32 @@ describe("the Transport settings dialog", () => {
       expect(stockBeside("wood")).toBe("1,834");
       expect(stockBeside("wine")).toBe("12,000");
       expect(stockBeside("marble")).toBe("—");
+    });
+
+    it("says why there is a dash for a town the board has no figure for", async () => {
+      localStorage.setItem(
+        "***tester***cities",
+        JSON.stringify({
+          "297034": {
+            _resources: {
+              wood: { _current: 0, _measured: false },
+              wine: { _current: 0, _measured: true },
+            },
+          },
+        }),
+      );
+      await startWith({});
+      await openDialog();
+      pickFrom("0");
+
+      const cell = (resource: string) =>
+        document.querySelector(`#transporterSendStock_${resource}`)!;
+      expect(stockBeside("wood")).toBe("—");
+      expect(cell("wood").getAttribute("title")).toBe(
+        SEND_DIALOG.stockUnknownTitle,
+      );
+      expect(stockBeside("wine")).toBe("0");
+      expect(cell("wine").getAttribute("title")).toBe(SEND_DIALOG.stockTitle);
     });
 
     it("follows the From picker, from the town it opens on", async () => {
@@ -3934,6 +3960,26 @@ describe("startup", () => {
     expect(timers()).toBe(RUNNING);
   });
 
+  it("takes up a walking scan an earlier page left, and refuses it while the runner runs", async () => {
+    sessionStorage.setItem(
+      "testerikaWalkScan",
+      JSON.stringify({
+        next: 1,
+        limit: 2,
+        visited: 1,
+        failed: [],
+        savedAt: Date.now(),
+      }),
+    );
+
+    await startWith({ transport: true });
+
+    expect(sessionStorage.getItem("testerikaWalkScan")).toBeNull();
+    expect(showToast).toHaveBeenCalledWith(
+      expect.stringContaining("task queue is running"),
+    );
+  });
+
   it(
     "deletes the two keys older builds left and nothing reads, " +
       "and keeps the panel's position next to them",
@@ -4106,10 +4152,37 @@ describe("Bug Report", () => {
     expect(filename).toMatch(
       /^ikariam-bug-report-tester-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.json$/,
     );
-    expect(showToast.mock.lastCall![0]).toContain(
-      `Saved the bug report as ${filename}`,
-    );
+    expect(showToast.mock.lastCall![0]).toContain(`Saved ${filename}`);
   });
+
+  it(
+    "REGRESSION: keeps its toast under the 15 s cap with many long bugs and " +
+      "no shipment form - the 800-character summary always ran to the cap",
+    async () => {
+      await startWith({});
+      const { reportBug } = await import("@core/bug-report");
+      const { toastDuration } = await import("@core/ui/window");
+      for (let i = 0; i < 12; i++) {
+        // A second apart, so the newest is the last one.
+        vi.setSystemTime(Date.now() + 1000);
+        reportBug(
+          "manual",
+          new Error(`Failure number ${i} ` + "x".repeat(200)),
+        );
+      }
+
+      await pressBugReport();
+
+      const toast = showToast.mock.lastCall![0] as string;
+      expect(toast).toContain("12 issue(s)");
+      const newest = toast
+        .split("\n")
+        .find((line) => line.startsWith("Newest: "));
+      expect(newest).toMatch(/^Newest: \[manual\] Failure number 11 x+…$/);
+      expect(newest!.length).toBe("Newest: ".length + 60);
+      expect(toastDuration(toast)).toBeLessThan(15_000);
+    },
+  );
 
   it(
     "carries the newest log lines, newest first — the order of events " +
@@ -4158,7 +4231,7 @@ describe("Bug Report", () => {
         ["Town switch did not land"],
       );
       expect(getBugs()).toEqual([]);
-      expect(showToast.mock.lastCall![0]).toContain("then cleared them");
+      expect(showToast.mock.lastCall![0]).toContain("then cleared");
 
       downloadJson.mockClear();
       const second = await pressBugReport();
@@ -4200,8 +4273,9 @@ describe("Bug Report", () => {
 
       const toast = showToast.mock.lastCall![0] as string;
       expect(toast).toContain("no bugs recorded");
-      expect(toast).toContain("createPopup) included");
-      expect(toast).toContain("Shipment form not on screen");
+      // Only what is missing is named.
+      expect(toast).not.toContain("createPopup");
+      expect(toast).toContain("No shipment form");
     },
   );
 
@@ -4244,9 +4318,7 @@ describe("Bug Report", () => {
       const report = await pressBugReport();
 
       expect(report.gameData.quickUpgrades).toEqual([trace]);
-      expect(showToast.mock.lastCall![0]).toContain(
-        "Quick upgrades from the board: 1 included.",
-      );
+      expect(showToast.mock.lastCall![0]).toContain("Quick upgrades: 1.");
     },
   );
 

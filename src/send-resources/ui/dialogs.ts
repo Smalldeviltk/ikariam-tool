@@ -324,8 +324,10 @@ export function renderSendStock(): void {
         : readStoredStock(accountName, cityId, resource.value);
     if (stock === null) {
       cell.textContent = SEND_DIALOG.stockUnknown;
+      cell.title = SEND_DIALOG.stockUnknownTitle;
       continue;
     }
+    cell.title = SEND_DIALOG.stockTitle;
     const queued = fromOrigin
       .filter((task) => task.data.resource === resource.value)
       .map((task) => task.data.amount);

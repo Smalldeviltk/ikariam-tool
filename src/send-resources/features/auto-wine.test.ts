@@ -5,6 +5,7 @@ import {
   initState,
   loadReceivers,
   recordRouteSeconds,
+  recordWineAtSea,
   saveReceivers,
   saveSenders,
 } from "../state";
@@ -217,6 +218,38 @@ describe("buildWineTowns", () => {
       expect(fromAthens.transitHours).toBe(2);
       // Never shipped to: no time, and nothing counted.
       expect(toCorinth).not.toHaveProperty("transitHours");
+    },
+  );
+
+  it(
+    "REGRESSION: counts the wine this tool sent that has not landed yet - " +
+      "the stock does not show it, and the next plan sent it again",
+    () => {
+      document.body.innerHTML =
+        `<div id="dropDown_js_citySelectContainer"><div class="bg"><ul>` +
+        TOWNS.map(
+          (n, i) => `<li selectvalue="${100 + i}"><a>${n}</a></li>`,
+        ).join("") +
+        `</ul></div></div>` +
+        renderBoard([boardRow("Sparta", "21,657", "-350")]);
+      const now = Date.now();
+      recordWineAtSea("101", 3000, now + 60_000);
+      recordWineAtSea("101", 500, now + 120_000);
+      // Landed already: in the stock by now.
+      recordWineAtSea("101", 9999, now - 1);
+      // Another town's.
+      recordWineAtSea("102", 700, now + 60_000);
+
+      const [sparta] = buildWineTowns([{ townNumber: "1", winePerHour: "0" }]);
+      expect(sparta.stock).toBe(21657 + 3500);
+
+      vi.setSystemTime(now + 90_000);
+      try {
+        const [later] = buildWineTowns([{ townNumber: "1", winePerHour: "0" }]);
+        expect(later.stock).toBe(21657 + 500);
+      } finally {
+        vi.useRealTimers();
+      }
     },
   );
 });
@@ -877,8 +910,9 @@ describe("buildWineCsv", () => {
   );
 
   it(
-    "writes a town with no figures with stock 0 and its saved Wine/h, or 0 " +
-      "with none saved",
+    "REGRESSION: writes a town with no figures with its stock cell empty and " +
+      "its saved Wine/h, or 0 with none saved - a stock of 0 read as an " +
+      "empty store and the tool gave that town a large share",
     () => {
       document.body.innerHTML =
         townDropdown(TOWNS) +
@@ -887,10 +921,25 @@ describe("buildWineCsv", () => {
 
       const { text } = buildWineCsv("0", "tester");
 
-      expect(text).toContain("tester, Corinth    , 0    , 0    , 4900\n");
-      expect(text).toContain("tester, Sparta    , 0    , 150    , 4900\n");
+      expect(text).toContain("tester, Corinth    ,     , 0    , 4900\n");
+      expect(text).toContain("tester, Sparta    ,     , 150    , 4900\n");
     },
   );
+
+  it("quotes a name holding a comma or a double quote, so it stays one cell", () => {
+    document.body.innerHTML =
+      townDropdown(["Athens", 'Sparta, "the" port']) +
+      renderBoard([
+        boardRow("Athens", "5,000", "-100"),
+        boardRow('Sparta, "the" port', "10", "-50"),
+      ]);
+
+    const { text } = buildWineCsv("0", "Dark, Lord");
+
+    expect(text).toContain(
+      '"Dark, Lord", "Sparta, ""the"" port"    , 10    , 50    , 4900\n',
+    );
+  });
 
   it("keeps a backtick in a town name from ending the template literal", () => {
     document.body.innerHTML =

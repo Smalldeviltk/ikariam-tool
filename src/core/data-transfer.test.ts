@@ -69,6 +69,14 @@ describe("classifyKey", () => {
     });
   });
 
+  it("puts the wine at sea with the work in flight", () => {
+    expect(classifyKey(`${ACCOUNT}ikaWineAtSea`)).toMatchObject({
+      group: "runtime",
+      account: ACCOUNT,
+      suffix: "ikaWineAtSea",
+    });
+  });
+
   it("recognises the Empire Overview *** scheme", () => {
     expect(classifyKey(`***${ACCOUNT}***settings`)).toMatchObject({
       group: "config",

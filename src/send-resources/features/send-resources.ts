@@ -16,7 +16,7 @@
 
 import { qs, setInputValue, waitForElement } from "@core/dom";
 import { sleep, waitFor } from "@core/async";
-import { parseDurationSeconds } from "@core/format";
+import { MS_PER_SECOND, parseDurationSeconds } from "@core/format";
 import { logInfo } from "@core/logger";
 import { SEL } from "@core/ikariam/selectors";
 import type { Task, TaskResult } from "@core/task-queue";
@@ -33,7 +33,12 @@ import {
 import { getActionPoints, getFreeShips, readCurrentStock } from "../game-state";
 import { getFreighterCapacity, getPerShipCapacity } from "../ship-capacity";
 import { claimShipment } from "../queue-note";
-import { getState, recordRouteSeconds } from "../state";
+import {
+  getState,
+  recordRouteSeconds,
+  recordWineAtSea,
+  routeSeconds,
+} from "../state";
 import { TRANSFER_STATUS } from "../messages";
 import { describeTask } from "../ui/queue-view";
 import type { ResourceId } from "../types";
@@ -74,6 +79,31 @@ function recordRouteTime(origin: string, destination: string): void {
     recordRouteSeconds(from, to, sailing + loading);
   } catch {
     // A courtesy for the next plan; the shipment matters more.
+  }
+}
+
+/**
+ * Wine that just sailed, noted until it lands (`recordWineAtSea`), with the
+ * route's time `recordRouteTime` read off the form before the click. A route
+ * with no time is not noted: when it lands is not known. Called after the
+ * click, so it never throws.
+ */
+function noteWineAtSea(
+  origin: string,
+  destination: string,
+  resource: string,
+  amount: number,
+): void {
+  try {
+    if (resource !== "wine" || amount <= 0) return;
+    const from = townCityId(origin);
+    const to = townCityId(destination);
+    if (from === null || to === null) return;
+    const seconds = routeSeconds(from, to);
+    if (seconds === null) return;
+    recordWineAtSea(to, amount, Date.now() + seconds * MS_PER_SECOND);
+  } catch {
+    // A courtesy for the next plan; the shipment has left.
   }
 }
 
@@ -314,6 +344,7 @@ export async function handleSendResource(
   logInfo(
     `Sent ${sentAmount} ${resource} ${useMerchant ? "[Merchant]" : "[Freighter]"}`,
   );
+  noteWineAtSea(origin, destination, resource, sentAmount);
 
   const remaining = amount - sentAmount;
   // Leave the page where the next shipment expects to find it — and return

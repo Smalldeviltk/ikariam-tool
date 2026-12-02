@@ -36,6 +36,9 @@ export function Resource(city, name) {
     this._production = production;
     this._consumption = consumption;
     this._currentChangedDate = $.now();
+    // Added (not in the original): the game has given a figure (see
+    // `database.addCity`).
+    this._measured = true;
     return changed;
   },
   project: function () {

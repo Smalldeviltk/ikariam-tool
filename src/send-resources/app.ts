@@ -117,6 +117,7 @@ import {
   removeHighestLevel,
   clearTownQueue,
   removeUpgradeAndLater,
+  resumeWalkScan,
   scanBuildings,
   startBuildingLevelObserver,
 } from "./features/auto-build";
@@ -151,7 +152,6 @@ import {
   exportFullBugReport,
   getBugs,
   installDiagnostics,
-  summariseBugs,
 } from "./diagnostics";
 import { notifyLowWine } from "./features/wine-warning";
 import {
@@ -234,8 +234,12 @@ const KEY_SEND_ALL_ARMY = "KeyA";
 const KEY_AUTO_BUILD = "KeyB";
 const KEY_SAFEHOUSE = "KeyS";
 
-/** How much of the bug summary fits in the confirmation toast. */
-const BUG_SUMMARY_PREVIEW_CHARS = 800;
+/**
+ * How much of the newest bug the confirmation toast shows. The whole list is
+ * in the file; 800 characters of it kept every such toast up for its 15 s
+ * cap.
+ */
+const BUG_NEWEST_PREVIEW_CHARS = 60;
 /** Bug Report's file name starts with this, then the account and the time. */
 const BUG_REPORT_FILE_PREFIX = "ikariam-bug-report";
 /** Crawl's wine file name starts with this, then the account and the time. */
@@ -1214,12 +1218,17 @@ function registerUiActions(): void {
       // Cleared once they are in the file, so the next report holds only what
       // went wrong since. A repeating fault had filled the 50 slots with old
       // records, and the new ones never showed.
-      const summary =
-        bugs.length > 0
-          ? summariseBugs().slice(0, BUG_SUMMARY_PREVIEW_CHARS)
-          : "";
+      const newest = bugs.reduce<(typeof bugs)[number] | null>(
+        (latest, bug) => (!latest || bug.lastAt > latest.lastAt ? bug : latest),
+        null,
+      );
+      const newestText = newest ? `[${newest.kind}] ${newest.message}` : "";
+      const newestLine =
+        newestText.length > BUG_NEWEST_PREVIEW_CHARS
+          ? newestText.slice(0, BUG_NEWEST_PREVIEW_CHARS - 1) + "…"
+          : newestText;
       clearBugs();
-      showToast(BUG_REPORT.saved(filename, bugs.length, summary, report));
+      showToast(BUG_REPORT.saved(filename, bugs.length, newestLine, report));
     },
     "bug.clear": () => {
       clearBugs();
@@ -1464,4 +1473,6 @@ export function start(): void {
   resumePirate();
   // A captcha on an earlier page switched town to open the fortress here.
   openPendingFortress();
+  // A walking scan whose town switch reloaded the page carries on here.
+  void resumeWalkScan(() => runner.isRunning);
 }

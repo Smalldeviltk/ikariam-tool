@@ -29,6 +29,7 @@ import {
   routeSeconds,
   saveReceivers,
   saveSenders,
+  wineAtSeaFor,
 } from "../state";
 import type { WineReceiver } from "../types";
 import { projectedStats } from "../town-cache";
@@ -166,6 +167,10 @@ function netWineNeed(
  * takes to reach it, as the last shipment on that route showed them
  * (`recordRouteSeconds`), so the plan counts the wine drunk on the way. A
  * route never shipped yet has no time, and nothing is counted for it.
+ *
+ * Wine this tool sent that has not landed yet is added to the stock
+ * (`wineAtSeaFor`): the stock does not show it before it lands, and the
+ * next plan sent that town its share a second time.
  */
 export function buildWineTowns(
   receivers: readonly WineReceiver[],
@@ -182,15 +187,16 @@ export function buildWineTowns(
     // is levelled on the difference: the rest it makes itself.
     const need = netWineNeed(receiver, measured);
     if (need <= 0) continue;
+    const toCityId = townCityId(receiver.townNumber);
+    const atSea = toCityId === null ? 0 : wineAtSeaFor(toCityId);
     const town: WineTown = {
       townNumber: receiver.townNumber,
       townName,
-      stock: measured?.stock ?? 0,
+      stock: (measured?.stock ?? 0) + atSea,
       consume: need,
     };
     const capacity = projectedStats(store, townName)?.capacity;
     if (capacity !== undefined) town.capacity = capacity;
-    const toCityId = townCityId(receiver.townNumber);
     const seconds =
       fromCityId === null || toCityId === null
         ? null
@@ -426,6 +432,14 @@ function escapeTemplateLiteral(text: string): string {
 }
 
 /**
+ * One CSV cell: as it is, or in double quotes with any quote doubled when it
+ * holds a comma or a quote — a town named "A, B" read as two cells.
+ */
+export function csvCell(value: string): string {
+  return /[",]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+
+/**
  * Every town's wine figures but the source's, as the snippet the player
  * pastes into their own sheet:
  *
@@ -436,9 +450,12 @@ function escapeTemplateLiteral(text: string): string {
  *
  * One row per town of the account other than `fromTown` — ticked senders and
  * towns that need no wine included — in the town list's order. `stock` and
- * `consume` are the figures Auto Wine plans with: the measured stock (0 when
- * none), and what the town drinks an hour less what its island makes, or its
- * saved Wine/h when nothing is measured; 0 when that is not above 0.
+ * `consume` are the figures Auto Wine plans with: the measured stock, and
+ * what the town drinks an hour less what its island makes, or its saved
+ * Wine/h when nothing is measured; 0 when that is not above 0. A town with no
+ * measured stock has the cell empty: written as 0, `tools/wine-transport.js`
+ * took it for an empty store and gave it a large share. A name holding a
+ * comma or a double quote is quoted (`csvCell`), so it stays one cell.
  * `maxSupply` is what the source can spare — its stock less one hour of its
  * own consumption, the `supply` of `planWineRun` — and is the same on every
  * row. The spacing copies the player's sample.
@@ -459,10 +476,10 @@ export function buildWineCsv(
         (entry) => entry.townNumber === townNumber,
       ) ?? { townNumber, winePerHour: "0" };
       const consume = Math.max(0, netWineNeed(receiver, measured));
+      const stock = measured ? String(Math.round(measured.stock)) : "";
       return (
-        `${accountName}, ${town.townName.trim()}    , ` +
-        `${Math.round(measured?.stock ?? 0)}    , ` +
-        `${Math.round(consume)}    , ${maxSupply}`
+        `${csvCell(accountName)}, ${csvCell(town.townName.trim())}    , ` +
+        `${stock}    , ${Math.round(consume)}    , ${maxSupply}`
       );
     });
   const body = ["account,town,stock,consume,maxSupply", ...lines].join("\n");

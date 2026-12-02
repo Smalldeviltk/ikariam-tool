@@ -79,7 +79,17 @@ export const database: any = {
   addCity: function (id, a) {
     if (a) {
       return $.mergeValues(new City(id), a);
-    } else return new City(id);
+    }
+    // Added (not in the original): a town made here, with nothing saved for
+    // it, starts every stock at 0 before the game has said anything about
+    // it. Marked unmeasured, so a reader (Send Resources' Transport
+    // Settings) can tell that 0 from an empty store. Only here: a saved town
+    // without the mark predates it and was measured; `update` sets it.
+    var city = new City(id);
+    $.each(city._resources, function (_name, resource) {
+      resource._measured = false;
+    });
+    return city;
   },
   get getBuildingCounts() {
     var buildingCounts: any = {};

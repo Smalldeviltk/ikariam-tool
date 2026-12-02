@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getState, initState, saveAutoBuild } from "../state";
 import {
   addBuildingToQueue,
@@ -17,6 +17,7 @@ import {
   removeCompletedUpgrades,
   removeHighestLevel,
   removeUpgradeAndLater,
+  resumeWalkScan,
   scanBuildings,
   showBuildingLevels,
   slotStatesFromPositions,
@@ -1520,6 +1521,127 @@ describe("scanBuildings", () => {
     },
     30_000,
   );
+
+  describe("when a town switch reloads the page", () => {
+    const PROGRESS_KEY = "testerikaWalkScan";
+
+    /** Run a promise that waits on the scan's timers to its end. */
+    async function settle<T>(work: () => Promise<T>): Promise<T> {
+      vi.useFakeTimers();
+      try {
+        const done = work();
+        await vi.advanceTimersByTimeAsync(120_000);
+        return await done;
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+
+    beforeEach(() => sessionStorage.clear());
+    afterEach(() => sessionStorage.clear());
+
+    it("saves where it is before each switch, pointing at the town after it", async () => {
+      const seen: unknown[] = [];
+      document
+        .querySelector('#dropDown_js_citySelectContainer a[title="M-Corinth"]')!
+        .addEventListener("click", () =>
+          seen.push(JSON.parse(sessionStorage.getItem(PROGRESS_KEY)!)),
+        );
+
+      await settle(() => scanBuildings());
+
+      expect(seen).toEqual([
+        expect.objectContaining({ next: 2, limit: 3, visited: 1, failed: [] }),
+      ]);
+      // Forgotten once the walk is over.
+      expect(sessionStorage.getItem(PROGRESS_KEY)).toBeNull();
+    }, 30_000);
+
+    it(
+      "REGRESSION: goes on from the town after the one it switched to - the " +
+        "reload ended the walk at its first switch",
+      async () => {
+        // The last page switched to M-Corinth (index 1); this page shows it.
+        document.querySelector("#js_cityBread")!.textContent = "M-Corinth";
+        sessionStorage.setItem(
+          PROGRESS_KEY,
+          JSON.stringify({
+            next: 2,
+            limit: 3,
+            visited: 1,
+            failed: [],
+            savedAt: Date.now(),
+          }),
+        );
+
+        expect(await settle(() => resumeWalkScan())).toBe(true);
+
+        const summary = String(showToast.mock.lastCall?.[0]);
+        expect(summary).toContain("2/3 towns visited, failed: M-Aegina");
+        expect(summary).toContain("press it again");
+        expect(sessionStorage.getItem(PROGRESS_KEY)).toBeNull();
+      },
+      30_000,
+    );
+
+    it("finishes at once when the reload came on the last town", async () => {
+      sessionStorage.setItem(
+        PROGRESS_KEY,
+        JSON.stringify({
+          next: 3,
+          limit: 3,
+          visited: 2,
+          failed: [],
+          savedAt: Date.now(),
+        }),
+      );
+
+      expect(await settle(() => resumeWalkScan())).toBe(true);
+      expect(String(showToast.mock.lastCall?.[0])).toContain(
+        "3/3 towns visited",
+      );
+    }, 30_000);
+
+    it("does not go on with a walk older than five minutes, nor with nothing saved", async () => {
+      expect(await resumeWalkScan()).toBe(false);
+
+      sessionStorage.setItem(
+        PROGRESS_KEY,
+        JSON.stringify({
+          next: 2,
+          limit: 3,
+          visited: 1,
+          failed: [],
+          savedAt: Date.now() - 5 * 60_000 - 1,
+        }),
+      );
+      expect(await resumeWalkScan()).toBe(false);
+      expect(showToast).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem(PROGRESS_KEY)).toBeNull();
+    });
+
+    it("refuses, as a fresh scan does, while the task runner is navigating", async () => {
+      sessionStorage.setItem(
+        PROGRESS_KEY,
+        JSON.stringify({
+          next: 2,
+          limit: 3,
+          visited: 1,
+          failed: [],
+          savedAt: Date.now(),
+        }),
+      );
+
+      expect(await resumeWalkScan(() => true)).toBe(false);
+      expect(showToast).toHaveBeenCalledWith(
+        expect.stringContaining("task queue is running"),
+      );
+      expect(document.querySelector("#js_cityBread")!.textContent).toBe(
+        "W-Athens",
+      );
+      expect(sessionStorage.getItem(PROGRESS_KEY)).toBeNull();
+    });
+  });
 });
 
 describe("scanBuildings: the fast path", () => {

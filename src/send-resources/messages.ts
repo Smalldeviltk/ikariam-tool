@@ -141,6 +141,9 @@ export const SEND_DIALOG = {
   columns: ["Origin", "Destination", "Resource", "Amount", "Source", ""],
   /** Beside an amount when the source town's stock is not known. */
   stockUnknown: "—",
+  stockUnknownTitle:
+    "No figure for this town's stock yet: press Scan (the Empire Overview " +
+    "board records it).",
   /** What is left, then the stock less each queued amount: `1,234 (1,834-500-100)`. */
   stockLeft: (left: string, stockAndQueued: string[]) =>
     `${left} (${stockAndQueued.join("-")})`,
@@ -371,6 +374,9 @@ export const SCAN = {
   walkFinished: (visited: number, total: number, failed: string) =>
     `Scan finished: ${visited}/${total} towns visited` +
     (failed ? `, failed: ${failed}` : ""),
+  walkResumed:
+    "\nThe page reloaded on the way. If Auto Wine's Start or Crawl Wine " +
+    "started the scan, press it again.",
 } as const;
 
 /** The queue copy kept in the game's notepad, shared between computers. */
@@ -426,31 +432,31 @@ export const SHIP_CAPACITY = {
 } as const;
 
 export const BUG_REPORT = {
+  /**
+   * Short on purpose: a toast stays 4 s plus 50 ms a character, up to 15 s,
+   * and the long version always ran to the cap. Only what is missing is
+   * named; every bug is in the file.
+   */
   saved: (
     filename: string,
     count: number,
-    summary: string,
+    newest: string,
     captured: {
       shipmentFormCaptured: boolean;
       createPopupCaptured: boolean;
       quickUpgradesCaptured: number;
     },
   ) =>
-    `Saved the bug report as ${filename}` +
-    (count > 0
-      ? ` (${count} distinct issue(s)), then cleared them.`
-      : " (no bugs recorded).") +
-    (captured.createPopupCaptured
-      ? "\nGame code (createPopup) included."
-      : "\nGame code (createPopup) not readable on this page.") +
+    `Saved ${filename}` +
+    (count > 0 ? `: ${count} issue(s), then cleared.` : ": no bugs recorded.") +
+    (captured.createPopupCaptured ? "" : "\ncreatePopup not readable here.") +
     (captured.shipmentFormCaptured
       ? "\nShipment form captured."
-      : "\nShipment form not on screen: open the Trading Port, click " +
-        '"Transport goods", then press Bug Report again to capture it.') +
+      : "\nNo shipment form: open Transport goods, then press again.") +
     (captured.quickUpgradesCaptured > 0
-      ? `\nQuick upgrades from the board: ${captured.quickUpgradesCaptured} included.`
+      ? `\nQuick upgrades: ${captured.quickUpgradesCaptured}.`
       : "") +
-    (summary ? `\n\n${summary}` : ""),
+    (newest ? `\nNewest: ${newest}` : ""),
   cleared: "Bug reports cleared.",
 } as const;
 

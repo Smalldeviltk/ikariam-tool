@@ -104,6 +104,7 @@ const ACCOUNT_SUFFIXES: Record<string, DataGroup> = {
   listReceiver: "config",
   ikaTownStats: "measurements",
   ikaRouteTimes: "measurements",
+  ikaWineAtSea: "runtime",
   ikaPirateSettings: "config",
   ikaPirateRun: "runtime",
   ikaPirateCapturePoints: "measurements",

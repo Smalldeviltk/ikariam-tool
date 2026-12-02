@@ -799,24 +799,149 @@ export async function scanBuildings(
   let visited = 0;
 
   try {
-    for (let i = 0; i < limit; i++) {
-      const townName = getTownNameFromList(i) || `#${i}`;
-      try {
-        await gotoTown(i);
-        await sleep(SCAN_SETTLE_MS);
-        recordCurrentTown(getState().account);
-        visited++;
-      } catch (e) {
-        failed.push(townName);
-        logInfo(`Scan: could not open ${townName} — ${errorMessage(e)}`);
-      }
-    }
+    visited = await walkTowns(0, limit, visited, failed);
   } finally {
     scanning = false;
+    forgetWalkScan();
     backToCity("building scan finished");
   }
 
   const summary = SCAN.walkFinished(visited, limit, failed.join(", "));
+  logInfo(summary);
+  showToast(summary);
+  return true;
+}
+
+/**
+ * Where a walking scan had got to, for the next page: a town switch reloads
+ * the page, which ended the walk at its first switch, so Auto Wine's Start
+ * and Crawl Wine never finished either. In `sessionStorage` (this tab), per
+ * account.
+ */
+interface WalkScanProgress {
+  /** Dropdown index of the next town to open. */
+  next: number;
+  limit: number;
+  visited: number;
+  failed: string[];
+  savedAt: number;
+}
+
+const WALK_SCAN_KEY = "ikaWalkScan";
+/** An older walk is not resumed: the player has moved on since. */
+const WALK_SCAN_RESUME_MS = 5 * 60_000;
+
+function walkScanKey(): string {
+  return getState().accountName + WALK_SCAN_KEY;
+}
+
+function saveWalkScan(progress: WalkScanProgress): void {
+  try {
+    sessionStorage.setItem(walkScanKey(), JSON.stringify(progress));
+  } catch {
+    // Not kept: a reload ends the walk, as before.
+  }
+}
+
+function forgetWalkScan(): void {
+  try {
+    sessionStorage.removeItem(walkScanKey());
+  } catch {
+    // Nothing kept to forget.
+  }
+}
+
+function readWalkScan(): WalkScanProgress | null {
+  try {
+    const raw: unknown = JSON.parse(
+      sessionStorage.getItem(walkScanKey()) ?? "null",
+    );
+    const progress = raw as Partial<WalkScanProgress> | null;
+    if (
+      !progress ||
+      !Number.isInteger(progress.next) ||
+      !Number.isInteger(progress.limit) ||
+      !Number.isInteger(progress.visited) ||
+      typeof progress.savedAt !== "number" ||
+      !Array.isArray(progress.failed) ||
+      !progress.failed.every((name) => typeof name === "string")
+    ) {
+      return null;
+    }
+    return progress as WalkScanProgress;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Open towns `from` to `limit - 1` one by one and record each; the visited
+ * count, with failures added to `failed`. The progress is saved before each
+ * switch, pointing at the town after it: when the switch reloads the page,
+ * the next page goes on from there (`resumeWalkScan`), and a town that never
+ * lands is not tried again.
+ */
+async function walkTowns(
+  from: number,
+  limit: number,
+  visited: number,
+  failed: string[],
+): Promise<number> {
+  for (let i = from; i < limit; i++) {
+    const townName = getTownNameFromList(i) || `#${i}`;
+    saveWalkScan({ next: i + 1, limit, visited, failed, savedAt: Date.now() });
+    try {
+      await gotoTown(i);
+      await sleep(SCAN_SETTLE_MS);
+      recordCurrentTown(getState().account);
+      visited++;
+    } catch (e) {
+      failed.push(townName);
+      logInfo(`Scan: could not open ${townName} — ${errorMessage(e)}`);
+    }
+  }
+  return visited;
+}
+
+/**
+ * Go on with a walking scan an earlier page of this tab started, when its
+ * town switch reloaded the page: this page is the town it switched to, so it
+ * is recorded, then the walk carries on. True when there was one to go on
+ * with. What started the scan (Auto Wine's Start, Crawl Wine) is not resumed
+ * — it would act on a page the player did not press anything on — so the
+ * summary asks for it to be pressed again.
+ */
+export async function resumeWalkScan(
+  queueIsRunning: () => boolean = () => false,
+): Promise<boolean> {
+  const progress = readWalkScan();
+  if (!progress) return false;
+  forgetWalkScan();
+  if (Date.now() - progress.savedAt > WALK_SCAN_RESUME_MS) return false;
+  if (scanning) return false;
+  // As at the start: the runner changes town too.
+  if (queueIsRunning()) {
+    showToast(SCAN.queueRunning);
+    return false;
+  }
+
+  scanning = true;
+  const failed = [...progress.failed];
+  let visited = progress.visited;
+  try {
+    await sleep(SCAN_SETTLE_MS);
+    recordCurrentTown(getState().account);
+    visited++;
+    visited = await walkTowns(progress.next, progress.limit, visited, failed);
+  } finally {
+    scanning = false;
+    forgetWalkScan();
+    backToCity("building scan finished");
+  }
+
+  const summary =
+    SCAN.walkFinished(visited, progress.limit, failed.join(", ")) +
+    SCAN.walkResumed;
   logInfo(summary);
   showToast(summary);
   return true;

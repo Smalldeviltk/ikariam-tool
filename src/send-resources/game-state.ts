@@ -117,6 +117,10 @@ const EMPIRE_CITIES_KEY = "cities";
  * id, each with `_resources.<resource>._current`. The two scripts share no
  * module, only the page's localStorage. The figure is as of that save, not
  * projected forward.
+ *
+ * `null` too for a stock the board marked unmeasured (`_measured: false`):
+ * it makes every town at 0 before the game says anything about it, and that
+ * 0 read as an empty store. A town saved without the mark was measured.
  */
 export function readStoredStock(
   accountName: string,
@@ -132,12 +136,20 @@ export function readStoredStock(
   } catch {
     return null;
   }
-  const current = (
+  const stored = (
     cities as Record<
       string,
-      { _resources?: Record<string, { _current?: unknown }> } | undefined
+      | {
+          _resources?: Record<
+            string,
+            { _current?: unknown; _measured?: unknown }
+          >;
+        }
+      | undefined
     > | null
-  )?.[cityId]?._resources?.[resource]?._current;
+  )?.[cityId]?._resources?.[resource];
+  if (stored?._measured === false) return null;
+  const current = stored?._current;
   return typeof current === "number" && Number.isFinite(current)
     ? Math.floor(current)
     : null;

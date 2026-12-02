@@ -33,6 +33,7 @@ export const KEY = {
   globalTaskQueue: "ikaGlobalTaskQueue",
   /** Seconds a shipment takes, per route — see `recordRouteSeconds`. */
   routeTimes: "ikaRouteTimes",
+  wineAtSea: "ikaWineAtSea",
   /** The queue as last agreed with the game's notepad — see `queue-note.ts`. */
   queueNoteBase: "ikaQueueNoteBase",
   /** When some tab's task runner started its task — see `markRunnerBusy`. */
@@ -162,6 +163,47 @@ export function routeSeconds(
   );
   const seconds = times[routeKey(originCityId, destinationCityId)];
   return typeof seconds === "number" && seconds >= 0 ? seconds : null;
+}
+
+/** Wine this tool sent that has not landed yet. */
+export interface WineAtSea {
+  /** City id of the town it goes to. */
+  toCityId: string;
+  amount: number;
+  /** Epoch ms it lands, from the route's time when it left. */
+  arrivesAt: number;
+}
+
+function wineStillAtSea(now: number): WineAtSea[] {
+  return getState()
+    .account.getJSON<WineAtSea[]>(KEY.wineAtSea, [])
+    .filter((entry) => entry.arrivesAt > now);
+}
+
+/**
+ * Note a wine shipment that just sailed, so Auto Wine counts it until it
+ * lands: the town's stock does not show it before then, and the next plan
+ * sent that town its share again. What has landed is dropped here.
+ */
+export function recordWineAtSea(
+  toCityId: string,
+  amount: number,
+  arrivesAt: number,
+  now = Date.now(),
+): void {
+  const entries = wineStillAtSea(now);
+  entries.push({ toCityId, amount, arrivesAt });
+  getState().account.setJSON(KEY.wineAtSea, entries);
+}
+
+/**
+ * Wine this tool sent to a town that has not landed yet. Shipments sent by
+ * hand, or before this was recorded, are not known.
+ */
+export function wineAtSeaFor(toCityId: string, now = Date.now()): number {
+  return wineStillAtSea(now)
+    .filter((entry) => entry.toCityId === toCityId)
+    .reduce((sum, entry) => sum + entry.amount, 0);
 }
 
 /* ───────────────────────── Multi-account summary ───────────────────────── */

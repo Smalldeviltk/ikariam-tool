@@ -1,9 +1,14 @@
 /**
- * @vitest-environment-options { "url": "https://s303-en.ikariam.gameforge.com/?view=city&cityId=297034" }
+ * @vitest-environment-options { "url": "https://s303-en.ikariam.gameforge.com/?view=city&cityId=297034", "settings": { "enableIframePageLoading": true } }
  *
  * The URL is load-bearing: `ikariam.Language()` slices it out of the host to
  * pick the translation table, so a default `localhost` URL would exercise a
  * language that does not exist rather than the boot path.
+ *
+ * These options replace the config's, so the iframe setting is repeated
+ * here: jQuery 2.2.4, the board's version on the game, opens an
+ * `about:blank` iframe to find an element's default display, and happy-dom
+ * 21 refuses to load one unless told to.
  */
 /**
  * Startup smoke test: does the script survive its own boot sequence?
@@ -271,6 +276,82 @@ describe("Empire Overview startup", () => {
       expect(document.querySelector("#empire_Reset_Button")).not.toBeNull();
       expect(document.querySelector("#empire_Website_Button")).toBeNull();
       expect(document.querySelector("#empire_Bug_Button")).toBeNull();
+    },
+  );
+
+  it(
+    "saves a town the game has given no figures for as unmeasured, and the " +
+      "town it has as measured - what Transport Settings reads for its dash",
+    async () => {
+      // A second own town, which no response below speaks for.
+      (window as any).ikariam.model.relatedCityData.city_297035 = {
+        id: 297035,
+        name: "M-Corinth",
+        coords: "[10:21] ",
+        relationship: "ownCity",
+      };
+      await boot();
+      const { events } = await import("./events");
+      const { database } = await import("./database");
+      events("ajaxResponse").pub([
+        [
+          "updateGlobalData",
+          {
+            backgroundData: { id: 297034 },
+            headerData: {
+              currentResources: {
+                resource: 1834,
+                1: 12000,
+                2: 100,
+                3: 100,
+                4: 100,
+              },
+              resourceProduction: 0,
+              producedTradegood: 1,
+              wineSpendings: 0,
+            },
+          },
+        ],
+      ]);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      database.Save();
+
+      const { readStoredStock } = await import("../send-resources/game-state");
+      expect(readStoredStock("Smalldevil", "297034", "wood")).toBe(1834);
+      expect(readStoredStock("Smalldevil", "297035", "wood")).toBeNull();
+    },
+  );
+
+  it(
+    "marks a town it makes from nothing as unmeasured, until the game gives " +
+      "a figure; a saved town keeps its figures",
+    async () => {
+      await boot();
+      const { database } = await import("./database");
+
+      const fresh = database.addCity(400001);
+      const saved = JSON.parse(JSON.stringify(fresh));
+      expect(saved._resources.wood._measured).toBe(false);
+      expect(saved._resources.wine._measured).toBe(false);
+
+      fresh._resources.wood.update(1834, 0.2, 0);
+      expect(JSON.parse(JSON.stringify(fresh))._resources.wood._measured).toBe(
+        true,
+      );
+
+      // Saved before the mark existed: no mark, so read as measured.
+      const legacy = database.addCity(400002, {
+        _id: 400002,
+        _resources: { wood: { _current: 1834, _name: "wood" } },
+      });
+      expect(
+        JSON.parse(JSON.stringify(legacy))._resources.wood,
+      ).not.toHaveProperty("_measured");
+      // ...and a saved unmeasured town stays unmeasured.
+      const reloaded = database.addCity(400001, saved);
+      expect(
+        JSON.parse(JSON.stringify(reloaded))._resources.wine._measured,
+      ).toBe(false);
     },
   );
 

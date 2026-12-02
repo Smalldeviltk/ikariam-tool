@@ -51,6 +51,7 @@ const HEADER =
   `<span id="js_GlobalMenu_freeFreighters">0</span>` +
   `<li id="js_GlobalMenu_maxActionPoints">11</li>` +
   `<span id="js_GlobalMenu_wine">50,000</span>` +
+  `<span id="js_GlobalMenu_wood">50,000</span>` +
   `<div id="js_cityLink"><a></a></div>` +
   `<div id="dropDown_js_citySelectContainer"><div class="bg"><ul>` +
   TOWNS.map(
@@ -77,6 +78,8 @@ function installGame(options: {
   seaSlotUnderConstruction?: boolean;
   /** The game does not draw the form when asked. */
   formDoesNotOpen?: boolean;
+  /** The resource whose cargo field the form has; wine when left out. */
+  cargo?: string;
   /** Loading and sailing times the form shows, as the game prints them. */
   times?: { loading: string; journey: string };
   /** Action points the header shows in the source town (11 by default). */
@@ -125,7 +128,7 @@ function installGame(options: {
         `<input type="hidden" name="destinationCityId" value="${destination}">` +
         (options.noCargoField
           ? ""
-          : `<input type="text" id="textfield_wine" value="0"/>`) +
+          : `<input type="text" id="textfield_${options.cargo ?? "wine"}" value="0"/>`) +
         (options.noSubmit ? "" : `<div id="submit"></div>`) +
         `</form>` +
         (options.times
@@ -492,6 +495,75 @@ describe("handleSendResource", () => {
 
     // W-Athens (297034) to M-Corinth (297035): 200 s + 3,720 s.
     expect(routeSeconds("297034", "297035")).toBe(3_920);
+  });
+
+  describe("wine at sea", () => {
+    const AT_SEA_KEY = "testerikaWineAtSea";
+
+    it("notes wine that sailed, to the town it goes to, until it lands", async () => {
+      const game = installGame({
+        afterSubmit: "town",
+        times: { loading: "3m 20s", journey: "1h 2m" },
+      });
+      game.render("town");
+      const sailedAt = Date.now();
+
+      await run(shipment(1000));
+      const doneAt = Date.now();
+
+      const [entry, ...rest] = JSON.parse(localStorage.getItem(AT_SEA_KEY)!);
+      expect(rest).toEqual([]);
+      expect(entry).toMatchObject({ toCityId: "297035", amount: 1000 });
+      // The click happens between the two, plus the route's 3,920 s.
+      expect(entry.arrivesAt).toBeGreaterThanOrEqual(sailedAt + 3_920_000);
+      expect(entry.arrivesAt).toBeLessThanOrEqual(doneAt + 3_920_000);
+    });
+
+    it("notes nothing when the route's time is unknown, or the cargo is not wine", async () => {
+      const unknownTime = installGame({ afterSubmit: "town" });
+      unknownTime.render("town");
+      await run(shipment(1000));
+      expect(unknownTime.state.submitted).toBe(1);
+      expect(localStorage.getItem(AT_SEA_KEY)).toBeNull();
+
+      const wood = installGame({
+        afterSubmit: "town",
+        cargo: "wood",
+        times: { loading: "3m 20s", journey: "1h 2m" },
+      });
+      wood.render("town");
+      await run(shipment(1000, { resource: "wood" }));
+      expect(wood.state.submitted).toBe(1);
+      expect(localStorage.getItem(AT_SEA_KEY)).toBeNull();
+    });
+
+    it(
+      "never throws past the click when it cannot note it - a throw there " +
+        "keeps the task, and the same cargo is sent again",
+      async () => {
+        const game = installGame({
+          afterSubmit: "town",
+          times: { loading: "3m 20s", journey: "1h 2m" },
+        });
+        game.render("town");
+        const write = localStorage.setItem.bind(localStorage);
+        const spy = vi
+          .spyOn(localStorage, "setItem")
+          .mockImplementation((key: string, value: string) => {
+            if (key === AT_SEA_KEY)
+              throw new DOMException("full", "QuotaExceededError");
+            write(key, value);
+          });
+        try {
+          await expect(run(shipment(1000))).resolves.toMatchObject({
+            status: "done",
+          });
+          expect(game.state.submitted).toBe(1);
+        } finally {
+          spy.mockRestore();
+        }
+      },
+    );
   });
 
   it("records nothing when the form shows no time it can read", async () => {

@@ -13,7 +13,10 @@
  *
  * where `consume` is the town's hourly need net of its island's production,
  * and `maxSupply` is what the account's source town can spare (its stock less
- * one hour of its own consumption) — the same on every row.
+ * one hour of its own consumption) — the same on every row. A name holding a
+ * comma or a double quote is written in double quotes, a quote in it doubled
+ * (`"A, B"`). A town with no measured stock has its `stock` cell empty: it is
+ * left out here, with a warning — read as 0, it got a large share.
  *
  * How the target is found:
  *  1. For each account alone, the level its supply could lift its towns to,
@@ -56,6 +59,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   statSync,
   writeFileSync,
 } from "node:fs";
@@ -83,8 +87,48 @@ function extractCsvText(fileText) {
   return fileText.slice(start + 1, end).replace(/\\([\\`$])/g, "$1");
 }
 
-/** Rows of one crawl file as objects; throws on a missing column. */
-function parseCrawlCsv(csvText, fileName) {
+/**
+ * The cells of one CSV line, each trimmed outside its quotes: a quoted cell
+ * keeps its commas and its spaces, `""` inside it is one quote.
+ */
+export function splitCsvLine(line) {
+  const cells = [];
+  let index = 0;
+  while (index <= line.length) {
+    while (line[index] === " " || line[index] === "\t") index++;
+    if (line[index] === '"') {
+      let value = "";
+      index++;
+      while (index < line.length) {
+        if (line[index] === '"') {
+          if (line[index + 1] === '"') {
+            value += '"';
+            index += 2;
+            continue;
+          }
+          index++;
+          break;
+        }
+        value += line[index++];
+      }
+      cells.push(value);
+      const comma = line.indexOf(",", index);
+      index = comma < 0 ? line.length + 1 : comma + 1;
+      continue;
+    }
+    const comma = line.indexOf(",", index);
+    const end = comma < 0 ? line.length : comma;
+    cells.push(line.slice(index, end).trim());
+    index = end + 1;
+  }
+  return cells;
+}
+
+/**
+ * Rows of one crawl file as objects; throws on a missing column. A `stock`
+ * cell that is empty is `null`: no figure, not 0 (`Number("")` is 0).
+ */
+export function parseCrawlCsv(csvText, fileName) {
   const lines = csvText
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -99,13 +143,13 @@ function parseCrawlCsv(csvText, fileName) {
   }
 
   return lines.slice(1).map((line) => {
-    const cells = line.split(",").map((cell) => cell.trim());
+    const cells = splitCsvLine(line);
     const row = {};
     headers.forEach((header, index) => (row[header] = cells[index]));
     return {
       account: row.account,
       town: row.town,
-      stock: Number(row.stock),
+      stock: (row.stock ?? "") === "" ? null : Number(row.stock),
       consume: Number(row.consume),
       maxSupply: Number(row.maxSupply),
     };
@@ -131,7 +175,7 @@ function crawlFileTime(folder, fileName) {
  * One entry per account — from its newest crawl file — with its towns and the
  * wine its source can spare.
  */
-function loadAccounts(folder) {
+export function loadAccounts(folder) {
   const fileNames = readdirSync(folder)
     .filter((name) => CRAWL_FILE_PATTERN.test(name))
     .sort();
@@ -182,15 +226,25 @@ function loadAccounts(folder) {
           `${entry.fileName}; using the first, ${entry.rows[0].maxSupply}`,
       );
     }
+    const unknown = entry.rows.filter((row) => row.stock === null);
+    if (unknown.length > 0) {
+      console.warn(
+        `Account "${name}": no stock figure for ` +
+          `${unknown.map((row) => row.town).join(", ")} in ${entry.fileName}; ` +
+          "left out (Scan that town, then Crawl Wine again)",
+      );
+    }
     accounts.push({
       name,
       fileName: entry.fileName,
       supply: Math.max(0, Math.floor(entry.rows[0].maxSupply || 0)),
-      towns: entry.rows.map((row) => ({
-        name: row.town,
-        stock: Math.max(0, row.stock || 0),
-        consume: row.consume,
-      })),
+      towns: entry.rows
+        .filter((row) => row.stock !== null)
+        .map((row) => ({
+          name: row.town,
+          stock: Math.max(0, row.stock || 0),
+          consume: row.consume,
+        })),
     });
   }
   return accounts;
@@ -375,48 +429,62 @@ function writeTransportFiles(folder, result) {
 // Run
 // ==========================
 
-const toolFolder = fileURLToPath(new URL(".", import.meta.url));
-const inputFolder = join(toolFolder, INPUT_FOLDER_NAME);
-const outputFolder = join(toolFolder, OUTPUT_FOLDER_NAME);
+/** Read every crawl file, level, and write the transport files. */
+function main() {
+  const toolFolder = fileURLToPath(new URL(".", import.meta.url));
+  const inputFolder = join(toolFolder, INPUT_FOLDER_NAME);
+  const outputFolder = join(toolFolder, OUTPUT_FOLDER_NAME);
 
-if (!existsSync(inputFolder)) {
-  console.log(
-    `No input folder: create ${inputFolder} and put the Crawl Wine files in it.`,
-  );
-} else {
-  const accounts = loadAccounts(inputFolder);
-
-  if (accounts.length === 0) {
-    console.log(`No ikariam-wine-*.js file with towns in ${inputFolder}`);
+  if (!existsSync(inputFolder)) {
+    console.log(
+      `No input folder: create ${inputFolder} and put the Crawl Wine files in it.`,
+    );
   } else {
-    const result = levelAcrossAccounts(accounts);
+    const accounts = loadAccounts(inputFolder);
 
-    if (!Number.isFinite(result.targetHours)) {
-      console.log("No town drinks any wine: nothing to send.");
+    if (accounts.length === 0) {
+      console.log(`No ikariam-wine-*.js file with towns in ${inputFolder}`);
     } else {
-      console.log(
-        `Target: ${result.targetHours.toFixed(2)} h ` +
-          `(~${Math.round(result.targetHours)} h), set by account "${result.setBy}"`,
-      );
-      for (const account of result.accounts) {
-        console.log("================================");
-        console.log(`Account: ${account.account}  (${account.fileName})`);
-        console.log(
-          `Supply: ${account.supply}  Sent: ${account.sent}  ` +
-            `Kept at source: ${account.keptAtSource}  ` +
-            `Own level: ${
-              Number.isFinite(account.ownLevel)
-                ? account.ownLevel.toFixed(2) + " h"
-                : "-"
-            }`,
-        );
-        console.table(account.towns.map(({ hoursNow, ...shown }) => shown));
-      }
-    }
+      const result = levelAcrossAccounts(accounts);
 
-    const written = writeTransportFiles(outputFolder, result);
-    console.log("================================");
-    console.log(`Wrote ${written.length} file(s) to ${outputFolder}:`);
-    for (const name of written) console.log(`  ${name}`);
+      if (!Number.isFinite(result.targetHours)) {
+        console.log("No town drinks any wine: nothing to send.");
+      } else {
+        console.log(
+          `Target: ${result.targetHours.toFixed(2)} h ` +
+            `(~${Math.round(result.targetHours)} h), set by account "${result.setBy}"`,
+        );
+        for (const account of result.accounts) {
+          console.log("================================");
+          console.log(`Account: ${account.account}  (${account.fileName})`);
+          console.log(
+            `Supply: ${account.supply}  Sent: ${account.sent}  ` +
+              `Kept at source: ${account.keptAtSource}  ` +
+              `Own level: ${
+                Number.isFinite(account.ownLevel)
+                  ? account.ownLevel.toFixed(2) + " h"
+                  : "-"
+              }`,
+          );
+          console.table(account.towns.map(({ hoursNow, ...shown }) => shown));
+        }
+      }
+
+      const written = writeTransportFiles(outputFolder, result);
+      console.log("================================");
+      console.log(`Wrote ${written.length} file(s) to ${outputFolder}:`);
+      for (const name of written) console.log(`  ${name}`);
+    }
   }
+}
+
+// Only when run (`node tools/wine-transport.js`), not when a test imports it.
+// Both paths resolved: Node gives `import.meta.url` the file's real path but
+// keeps `process.argv[1]` as typed, so run through a symlinked folder the
+// two differed and the tool did nothing, silently.
+if (
+  process.argv[1] &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
+  main();
 }

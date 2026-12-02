@@ -23,7 +23,7 @@
  *
  * Output: dist/extension/{manifest.json, content.js, page/*.js}
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
@@ -163,9 +163,12 @@ export async function buildExtension() {
 }
 
 // Run directly (`node build/build-extension.mjs`) but not when imported.
+// Both paths resolved: Node gives `import.meta.url` the file's real path but
+// keeps `process.argv[1]` as typed, so run through a symlinked folder the two
+// differed and nothing was built, silently.
 if (
   process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 ) {
   await buildExtension();
   console.log(

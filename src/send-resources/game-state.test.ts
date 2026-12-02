@@ -116,6 +116,28 @@ describe("readStoredStock", () => {
     expect(readStoredStock("tester", "297034", "glass")).toBe(500);
   });
 
+  it(
+    "REGRESSION: knows nothing of a stock the board marked unmeasured - " +
+      "the board makes every town at 0 before the game says anything, and " +
+      "that 0 read as an empty store",
+    () => {
+      saveEmpireCities("tester", {
+        "297034": {
+          _resources: {
+            wood: { _current: 0, _measured: false },
+            wine: { _current: 0, _measured: true },
+            glass: { _current: 0 },
+          },
+        },
+      });
+      expect(readStoredStock("tester", "297034", "wood")).toBeNull();
+      // A measured 0 is an empty store; a town saved without the mark
+      // predates it and was measured.
+      expect(readStoredStock("tester", "297034", "wine")).toBe(0);
+      expect(readStoredStock("tester", "297034", "glass")).toBe(0);
+    },
+  );
+
   it("knows nothing of a town, a resource or an account it did not save", () => {
     saveEmpireCities("tester", {
       "297034": { _resources: { wood: { _current: 1834 } } },
