@@ -7,7 +7,6 @@
  */
 import $, { isChrome } from "./jquery";
 import { Constant } from "./constants";
-import { addScript } from "./add-script";
 import { database } from "./database";
 import { render } from "./render";
 
@@ -37,8 +36,8 @@ render.LoadCSS = function () {
     );
   if (database.settings.wineOut.value)
     GM_addStyle("#wineOutTable { display: none;}");
-  if (database.settings.onIkaLogs.value)
-    addScript("https://ikalogs.ru/js/etc/script.js");
+  // REMOVED (not in the original): with the IkaLogs setting on, a script
+  // from ikalogs.ru was loaded into the game's page here.
   if (database.settings.newsTicker.value)
     GM_addStyle("#GF_toolbar #mmoNewsticker {visibility: hidden !important;}");
   if (database.settings.event.value)

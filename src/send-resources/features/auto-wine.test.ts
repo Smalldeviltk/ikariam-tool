@@ -20,6 +20,7 @@ import { saveTownStats } from "../town-cache";
 import {
   buildWineCsv,
   buildWineTowns,
+  byFewestHoursLeft,
   enqueueWineRun,
   enqueueWineTransport,
   parseWineTransportFile,
@@ -750,6 +751,50 @@ describe("enqueueWineRun", () => {
       expect(queued.map((task) => task.data.destination)).toEqual(["2", "1"]);
     },
   );
+
+  it(
+    "REGRESSION: the preview lists the towns in the order they ship - it " +
+      "kept the configured order while the queue went fewest hours first",
+    async () => {
+      document.body.innerHTML =
+        townDropdown(TOWNS) +
+        renderBoard([
+          boardRow("Athens", "50,000", "-525"),
+          boardRow("Sparta", "1,000", "-100"),
+          boardRow("Corinth", "2,000", "-1,000"),
+        ]) +
+        '<div id="winePlanPreview"></div>';
+      saveReceivers([
+        { townNumber: "1", winePerHour: "100" },
+        { townNumber: "2", winePerHour: "1000" },
+      ]);
+      const { renderWinePlanPreview } = await import("../ui/dialogs");
+
+      renderWinePlanPreview("0");
+
+      const towns = [
+        ...document.querySelectorAll(
+          "#winePlanPreview tbody tr td:first-child",
+        ),
+      ].map((cell) => cell.textContent);
+      expect(towns).toEqual(["Corinth", "Sparta"]);
+    },
+  );
+
+  it("orders by hours left: ties keep their order, a town drinking none goes last", () => {
+    const towns = [
+      { name: "dry", stock: 0, consume: 0 },
+      { name: "tenA", stock: 1000, consume: 100 },
+      { name: "two", stock: 200, consume: 100 },
+      { name: "tenB", stock: 2000, consume: 200 },
+    ];
+    expect([...towns].sort(byFewestHoursLeft).map((t) => t.name)).toEqual([
+      "two",
+      "tenA",
+      "tenB",
+      "dry",
+    ]);
+  });
 
   it("still refuses when the source town has nothing to spare", () => {
     document.body.innerHTML =

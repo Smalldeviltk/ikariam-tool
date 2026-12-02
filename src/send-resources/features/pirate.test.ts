@@ -54,6 +54,7 @@ import {
   PIRATE_FORTRESS_POSITION,
   PIRATE_GIVE_UP_MS,
   PIRATE_MARGIN_MS,
+  PIRATE_NETWORK_GIVE_UP_MS,
   PIRATE_RETRY_MS,
   PIRATE_RUN_KEY,
   pirateCaptureTraces,
@@ -66,6 +67,7 @@ import {
   answerAsksForCaptcha,
   clearPirateCaptchaHold,
   sendCapture,
+  isNetworkFailure,
   setPirateHoldCheck,
   setPirateStateListener,
   startPirate,
@@ -448,16 +450,41 @@ describe("sendCapture", () => {
     expect(lastCapturePoints()?.points).toBe(345);
   });
 
-  it("counts a failed request as failed", async () => {
-    ikariamRequest.mockRejectedValue(new Error("Failed to fetch"));
+  it("counts a failed request as failed, and says the network lost it", async () => {
+    // What fetch itself throws when the network drops the request.
+    ikariamRequest.mockRejectedValue(new TypeError("Failed to fetch"));
     expect(await sendCapture(SETTINGS)).toEqual({
       kind: "failed",
       reason: "Failed to fetch",
+      network: true,
     });
     expect(pirateCaptureTraces()[0]).toMatchObject({
       reason: "Failed to fetch",
       entries: null,
     });
+  });
+
+  it("tells a request the network lost from an answer that went wrong", () => {
+    expect(isNetworkFailure(new TypeError("Failed to fetch"))).toBe(true);
+    expect(isNetworkFailure(new DOMException("timed out", "AbortError"))).toBe(
+      true,
+    );
+    expect(
+      isNetworkFailure(new Error("Ikariam request failed with HTTP 503")),
+    ).toBe(true);
+    expect(
+      isNetworkFailure(new Error("Ikariam request failed with HTTP 404")),
+    ).toBe(false);
+    expect(
+      isNetworkFailure(
+        new Error("Ikariam returned JSON that is not a response array"),
+      ),
+    ).toBe(false);
+    expect(
+      isNetworkFailure(
+        new Error("No actionRequest available - the game has not loaded"),
+      ),
+    ).toBe(false);
   });
 
   it("keeps the last three failures, each cut short", async () => {
@@ -530,6 +557,88 @@ describe("the schedule", () => {
       expect(ikariamRequest).toHaveBeenCalledTimes(4);
     },
   );
+
+  it(
+    "REGRESSION: keeps trying when the network loses captures, at 10s, " +
+      "20s, 40s and so on - four Failed to fetch in a row stopped it with " +
+      "nothing wrong in the game",
+    async () => {
+      ikariamRequest.mockRejectedValue(new TypeError("Failed to fetch"));
+
+      startPirate();
+      await advance(0);
+      expect(ikariamRequest).toHaveBeenCalledTimes(1);
+      for (const [step, gap] of [10_000, 20_000, 40_000, 80_000].entries()) {
+        await advance(gap - 1);
+        expect(ikariamRequest).toHaveBeenCalledTimes(step + 1);
+        await advance(1);
+        expect(ikariamRequest).toHaveBeenCalledTimes(step + 2);
+      }
+
+      // 150s of lost requests, past the 30s an answer gets.
+      expect(isPirateRunning()).toBe(true);
+      expect(notify).not.toHaveBeenCalled();
+    },
+  );
+
+  it("stops with one notice once the network has lost captures for 5 minutes", async () => {
+    ikariamRequest.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    startPirate();
+    await advance(0);
+    await advance(PIRATE_NETWORK_GIVE_UP_MS + 160_000);
+
+    expect(PIRATE_NETWORK_GIVE_UP_MS).toBe(5 * 60_000);
+    expect(isPirateRunning()).toBe(false);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify.mock.calls[0][0]).toMatchObject({
+      kind: "pirateCaptureFailed",
+      title: "Pirate stopped in Saigon-A",
+    });
+  });
+
+  it("starts the growing gaps over after a capture that works", async () => {
+    ikariamRequest
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(UNDER_WAY)
+      .mockRejectedValue(new TypeError("Failed to fetch"));
+
+    startPirate();
+    await advance(0);
+    await advance(10_000);
+    await advance(20_000);
+    expect(ikariamRequest).toHaveBeenCalledTimes(3);
+    // The mission's end, then a lost request: the next gap is 10s again.
+    await advance(150_000 + PIRATE_MARGIN_MS);
+    expect(ikariamRequest).toHaveBeenCalledTimes(4);
+    await advance(10_000);
+    expect(ikariamRequest).toHaveBeenCalledTimes(5);
+  });
+
+  it("reads a run stored before the network count existed", async () => {
+    getState().account.setJSON(PIRATE_RUN_KEY, {
+      running: true,
+      nextAt: Date.now(),
+      failingSince: null,
+    });
+    ikariamRequest.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    resumePirate();
+    await advance(0);
+    expect(ikariamRequest).toHaveBeenCalledTimes(1);
+    // Read as no lost request yet: the first gap, 10s, to the millisecond.
+    await advance(10_000 - 1);
+    expect(ikariamRequest).toHaveBeenCalledTimes(1);
+    await advance(1);
+    expect(ikariamRequest).toHaveBeenCalledTimes(2);
+    await advance(20_000);
+    expect(ikariamRequest).toHaveBeenCalledTimes(3);
+    expect(isPirateRunning()).toBe(true);
+    // And it still stops once the network has lost captures for 5 minutes.
+    await advance(PIRATE_NETWORK_GIVE_UP_MS + 160_000);
+    expect(isPirateRunning()).toBe(false);
+  });
 
   it("does not give up when a capture starts within the 30s", async () => {
     ikariamRequest

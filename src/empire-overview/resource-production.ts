@@ -7,6 +7,8 @@
  */
 import { reportBug } from "@core/bug-report";
 import { modelWineConsumption } from "@core/ikariam/model";
+import { Constant } from "./constants";
+import { events } from "./events";
 import $ from "./jquery";
 import { Utils } from "./utils";
 import { ikariam } from "./game-api";
@@ -76,32 +78,33 @@ export const ResourceProduction: any = new (function () {
     }
   };
 })();
-$(function () {
-  ResourceProduction.createSpan(0);
-  ResourceProduction.createSpan(1);
-  ResourceProduction.createSpan(2);
-  ResourceProduction.createSpan(3);
-  ResourceProduction.createSpan(4);
-  ResourceProduction.updateProd();
-  // Fixed: like `updateProd`, nothing to wrap while the game's object is
-  // missing — reading its `model` threw here.
-  if (!unsafeWindow.ikariam?.model) return;
-  /**
-   * FIX (not in the original): the wrapper is now transparent to the game.
-   *
-   * The original forwarded only `dataSet`, dropped the return value, and ran
-   * `repositionSpan` first with nothing to stop a throw there from skipping
-   * the game's own update. After a manual shipment the header kept the old
-   * resource and idle-ship counts with this script on, and refreshed with it
-   * off. The same kind of wrapper around `executeAjaxRequest` was already
-   * found to break the current game (see `observeGameResponses` in
-   * `main.ts`); this one is made unable to interfere in the same way. Every
-   * argument reaches the game, its return value comes back, and the span
-   * bookkeeping can fail without taking the game's update with it.
-   */
-  unsafeWindow.ikariam.model.ResourceProduction_updateGlobalData =
-    unsafeWindow.ikariam.model.updateGlobalData;
-  unsafeWindow.ikariam.model.updateGlobalData = function (dataSet) {
+/**
+ * FIX (not in the original): the wrapper is now transparent to the game.
+ *
+ * The original forwarded only `dataSet`, dropped the return value, and ran
+ * `repositionSpan` first with nothing to stop a throw there from skipping
+ * the game's own update. After a manual shipment the header kept the old
+ * resource and idle-ship counts with this script on, and refreshed with it
+ * off. The same kind of wrapper around `executeAjaxRequest` was already
+ * found to break the current game (see `observeGameResponses` in
+ * `main.ts`); this one is made unable to interfere in the same way. Every
+ * argument reaches the game, its return value comes back, and the span
+ * bookkeeping can fail without taking the game's update with it.
+ *
+ * Fixed (not in the original): installed once, whenever the model is there.
+ * With the model missing at DOM ready it was never installed and never tried
+ * again. The game's function is kept in this closure: called through the
+ * model's `ResourceProduction_updateGlobalData`, a second install would save
+ * the first wrapper as "the game's" and the wrapper would call itself.
+ */
+let updateGlobalDataWrapped = false;
+function wrapUpdateGlobalData(): void {
+  const model = unsafeWindow.ikariam?.model;
+  if (updateGlobalDataWrapped || !model) return;
+  updateGlobalDataWrapped = true;
+  const gameUpdateGlobalData = model.updateGlobalData;
+  model.ResourceProduction_updateGlobalData = gameUpdateGlobalData;
+  model.updateGlobalData = function (dataSet) {
     try {
       if (dataSet) ResourceProduction.repositionSpan(dataSet.producedTradegood);
     } catch (e) {
@@ -110,11 +113,10 @@ $(function () {
       reportBug("manual", e, { where: "production span: reposition" });
     }
     // Called on the model, as the original did, whatever `this` the game used.
-    const result =
-      unsafeWindow.ikariam.model.ResourceProduction_updateGlobalData.apply(
-        unsafeWindow.ikariam.model,
-        arguments,
-      );
+    const result = gameUpdateGlobalData.apply(
+      unsafeWindow.ikariam.model,
+      arguments,
+    );
     try {
       ResourceProduction.updateProd();
     } catch (e) {
@@ -123,6 +125,26 @@ $(function () {
     }
     return result;
   };
+}
+
+$(function () {
+  ResourceProduction.createSpan(0);
+  ResourceProduction.createSpan(1);
+  ResourceProduction.createSpan(2);
+  ResourceProduction.createSpan(3);
+  ResourceProduction.createSpan(4);
+  ResourceProduction.updateProd();
+  // Fixed: like `updateProd`, nothing to wrap while the game's object is
+  // missing — reading its `model` threw here. It is wrapped once the board
+  // hears the model has come.
+  if (unsafeWindow.ikariam?.model) {
+    wrapUpdateGlobalData();
+    return;
+  }
+  events(Constant.Events.MODEL_AVAILABLE).sub(function () {
+    wrapUpdateGlobalData();
+    ResourceProduction.updateProd();
+  });
 });
 
 /***********************************************************************************************************************

@@ -29,7 +29,12 @@
  *
  * Anything else is a failure: an answer without a mission, or a request that
  * failed. It is tried again every `PIRATE_RETRY_MS`; after
- * `PIRATE_GIVE_UP_MS` of failures, Pirate sends the notice and stops. What
+ * `PIRATE_GIVE_UP_MS` of failures, Pirate sends the notice and stops. A
+ * request the network lost (`isNetworkFailure`) counts apart: the game said
+ * nothing, so it is tried again at growing gaps, and only
+ * `PIRATE_NETWORK_GIVE_UP_MS` of them stops Pirate — four "Failed to fetch"
+ * in a row, 11 s apart, stopped it twice on 06/11 with nothing wrong in the
+ * game. What
  * the failed answers held is kept (`pirateCaptureTraces`), cut down, for
  * Crawl and Bug Report.
  *
@@ -82,6 +87,8 @@ export const PIRATE_MARGIN_MS = 10_000;
 export const PIRATE_RETRY_MS = 10_000;
 /** Failing this long sends the notice and stops Pirate. */
 export const PIRATE_GIVE_UP_MS = 30_000;
+/** Requests the network lost, this long in a row, stop Pirate too. */
+export const PIRATE_NETWORK_GIVE_UP_MS = 5 * 60_000;
 /** Waited while a town switch of the queue is landing (see `tick`). */
 const PIRATE_SWITCH_HOLD_MS = 5_000;
 /** The fortress's slot, measured on s303 (05/11), when the board has none. */
@@ -99,6 +106,12 @@ interface PirateRun {
   nextAt: number;
   /** Epoch ms of the first failure in a row; null while captures work. */
   failingSince: number | null;
+  /**
+   * Epoch ms of the first request in a row the network lost, and how many;
+   * absent in a run stored before they existed, read as none.
+   */
+  networkFailingSince?: number | null;
+  networkRetries?: number;
   /**
    * The game asked for the security word: the task queue waits, so the
    * fortress opened for the player stays on screen, until Start Pirate.
@@ -380,7 +393,19 @@ function recordCapturePoints(points: number | null): void {
 export type CaptureOutcome =
   | { kind: "underWay"; secondsLeft: number; missionType: string | null }
   | { kind: "captcha" }
-  | { kind: "failed"; reason: string };
+  | { kind: "failed"; reason: string; network?: boolean };
+
+/**
+ * Whether a request failed in the network rather than in the game's answer:
+ * fetch's own `TypeError` ("Failed to fetch"), the request timing out, or an
+ * HTTP 5xx. An answer that is not JSON, not a response array, or a missing
+ * token is the game's or the page's, and is not counted here.
+ */
+export function isNetworkFailure(error: unknown): boolean {
+  if (error instanceof TypeError) return true;
+  if (error instanceof DOMException && error.name === "AbortError") return true;
+  return error instanceof Error && /\bHTTP 5\d\d\b/.test(error.message);
+}
 
 /**
  * Whether the answer asks for the security word. Measured 05/11 on the
@@ -521,7 +546,7 @@ export async function sendCapture(
   } catch (e) {
     const reason = errorMessage(e);
     recordFailedCapture(settings, reason, null);
-    return { kind: "failed", reason };
+    return { kind: "failed", reason, network: isNetworkFailure(e) };
   }
   recordCapturePoints(readHeaderCapturePoints(entries));
   const view = readFortressView(entries);
@@ -738,6 +763,10 @@ async function tick(): Promise<void> {
     return;
   }
 
+  if (outcome.network) {
+    retryAfterNetworkFailure(run, settings, outcome.reason, now);
+    return;
+  }
   const failingSince = run.failingSince ?? now;
   logInfo(`Pirate: capture not started — ${outcome.reason}`);
   if (now - failingSince >= PIRATE_GIVE_UP_MS) {
@@ -760,6 +789,49 @@ async function tick(): Promise<void> {
     return;
   }
   writeRun({ running: true, nextAt: now + PIRATE_RETRY_MS, failingSince });
+  arm();
+}
+
+/**
+ * A capture the network lost: tried again after 10 s, 20 s, 40 s and so on,
+ * and only after `PIRATE_NETWORK_GIVE_UP_MS` of them does Pirate send the
+ * notice and stop. A failure the game answered keeps its own 30 s budget.
+ */
+function retryAfterNetworkFailure(
+  run: PirateRun,
+  settings: PirateSettings,
+  reason: string,
+  now: number,
+): void {
+  const since = run.networkFailingSince ?? now;
+  const retries = run.networkRetries ?? 0;
+  if (now - since >= PIRATE_NETWORK_GIVE_UP_MS) {
+    const town = townNameOfCity(settings.cityId);
+    notify({
+      kind: "pirateCaptureFailed",
+      key: `pirate:${getState().accountName}:network:${since}`,
+      title: PIRATE.failedNoticeTitle(town),
+      body: PIRATE.failedNoticeBody(reason),
+      happenedAt: now,
+    });
+    logInfo(
+      `Pirate: the network lost every capture for ${Math.round((now - since) / 1000)}s; stopped`,
+    );
+    stopPirate();
+    showToast(PIRATE.failedToast(reason));
+    return;
+  }
+  const delay = PIRATE_RETRY_MS * 2 ** retries;
+  logInfo(
+    `Pirate: capture lost in the network — ${reason}; trying again in ${delay / 1000}s`,
+  );
+  writeRun({
+    running: true,
+    nextAt: now + delay,
+    failingSince: run.failingSince,
+    networkFailingSince: since,
+    networkRetries: retries + 1,
+  });
   arm();
 }
 

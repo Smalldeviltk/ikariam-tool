@@ -488,7 +488,6 @@ export const Constant: any = {
       walkers: "Hide animated citizens",
       noPiracy: "No Piracy",
       hourlyRes: "Hide hourly resources",
-      onIkaLogs: "Use IkaLog Battle Report Converter",
       playerInfo: "Show information about player",
       control: "Hide Control center",
       alert: "Please choose only one option!",
@@ -583,7 +582,6 @@ export const Constant: any = {
         "Hide animated citizens and transport ships in island and city view",
       noPiracy_description: "Removes the Pirate Plot",
       hourlyRes_description: "Hide hourly resources in the infobar",
-      onIkaLogs_description: "use IkaLogs for your battle reports",
       playerInfo_description:
         "View information from the players in the island view",
       control_description:

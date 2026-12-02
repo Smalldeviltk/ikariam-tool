@@ -9,7 +9,7 @@ import {
   setFlag,
 } from "./state";
 import type { CrawlError } from "./diagnostics";
-import { AUTO_WINE } from "./messages";
+import { AUTO_WINE, QUEUE_RUNNER } from "./messages";
 
 // Silence the logger, but keep its other exports (its storage key is read by
 // the data export).
@@ -3933,6 +3933,37 @@ describe("startup", () => {
     await startWith({ build: true });
     expect(timers()).toBe(RUNNING);
   });
+
+  it(
+    "deletes the two keys older builds left and nothing reads, " +
+      "and keeps the panel's position next to them",
+    async () => {
+      localStorage.setItem("ikaQueueNoteMachine", '"k7"');
+      localStorage.setItem(
+        "testerikaWindowOpen_ikaSendResourcesWindow",
+        "true",
+      );
+      localStorage.setItem(
+        "testerikaWindow_ikaSendResourcesWindow",
+        '{"left":40,"top":90}',
+      );
+      // Another account's copy is left for that account's own start.
+      localStorage.setItem("otherikaWindowOpen_ikaSendResourcesWindow", "true");
+
+      await startWith({});
+
+      expect(localStorage.getItem("ikaQueueNoteMachine")).toBeNull();
+      expect(
+        localStorage.getItem("testerikaWindowOpen_ikaSendResourcesWindow"),
+      ).toBeNull();
+      expect(
+        localStorage.getItem("testerikaWindow_ikaSendResourcesWindow"),
+      ).toBe('{"left":40,"top":90}');
+      expect(
+        localStorage.getItem("otherikaWindowOpen_ikaSendResourcesWindow"),
+      ).toBe("true");
+    },
+  );
 });
 
 describe("the account table's build time buff", () => {
@@ -5133,6 +5164,62 @@ describe("the notepad sync and the runner", () => {
         expect(hold()).toBe(true);
         expect(pirateCapture.holdCheck!()).toBe(true);
       } finally {
+        vi.doUnmock("./features/send-resources");
+      }
+    },
+  );
+
+  it(
+    "says so, and stops, when a shipment ran but the full storage could " +
+      "not record it",
+    async () => {
+      const queueKey = "testerikaGlobalTaskQueue";
+      const writes = vi.spyOn(localStorage, "setItem");
+      // The shipment sails, and by then the storage is full.
+      vi.doMock("./features/send-resources", async (importOriginal) => ({
+        ...(await importOriginal<typeof import("./features/send-resources")>()),
+        handleSendResource: async () => {
+          writes.mockImplementation((key, value) => {
+            if (key === queueKey)
+              throw new DOMException("full", "QuotaExceededError");
+            Storage.prototype.setItem.call(localStorage, key, value);
+          });
+          return { status: "done" as const };
+        },
+      }));
+      try {
+        await startWith({});
+        const state = await appState();
+        state.getState().queue.push({
+          type: "sendResource",
+          data: {
+            origin: "0",
+            destination: "1",
+            resource: "wood",
+            amount: 100,
+            reserve: 0,
+          },
+        });
+        await actions["queue.toggle"](document.body);
+        await vi.advanceTimersByTimeAsync(3000);
+
+        // No town dropdown in this fixture, so the towns read blank.
+        expect(showToast).toHaveBeenCalledWith(
+          QUEUE_RUNNER.resultNotRecorded("100 Wood:  → "),
+        );
+        expect(timers()).toBe(IDLE);
+        // Kept for this tab's next page, under this account.
+        const [taskId] = state
+          .getState()
+          .queue.list()
+          .map((task) => task.id);
+        expect(
+          JSON.parse(sessionStorage.getItem("testerikaUnrecordedTaskResults")!),
+        ).toEqual({
+          [taskId]: { type: "sendResource", result: { status: "done" } },
+        });
+      } finally {
+        writes.mockRestore();
         vi.doUnmock("./features/send-resources");
       }
     },

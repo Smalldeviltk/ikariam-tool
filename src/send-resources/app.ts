@@ -36,6 +36,7 @@ import {
   ELEMENT_CRAWL,
   NOTIFICATIONS,
   PAGE_CRAWL,
+  QUEUE_RUNNER,
   QUEUE_VIEW,
   RESEARCH_CRAWL,
   SEND_DIALOG,
@@ -71,6 +72,7 @@ import {
   isFlagTrue,
   isRunnerBusyInAnyTab,
   loadSenders,
+  forgetUnreadKeys,
   migrateLegacyQueues,
   saveReceivers,
   saveSenders,
@@ -202,6 +204,7 @@ import {
   setAutoBuildButtonLabel,
   setQueueButtonLabel,
   setTransferInfo,
+  WINDOW_ID,
 } from "./ui/panel";
 import {
   currentTask,
@@ -1326,6 +1329,7 @@ export function start(): void {
   startBuildingLevelObserver();
   watchTownSwitchResponses();
 
+  forgetUnreadKeys(WINDOW_ID);
   const moved = migrateLegacyQueues();
   if (moved > 0) {
     logInfo(`Migrated ${moved} shipment orders into the unified queue`);
@@ -1363,6 +1367,14 @@ export function start(): void {
       setFlag(FLAG.isAutoReload, true);
       backToCity("the queue ran dry");
     },
+    // Storage full after a task ran: the runner has stopped for this page.
+    // Only a toast — writing anything else to storage would fail too.
+    onResultNotRecorded: (task) => {
+      showToast(QUEUE_RUNNER.resultNotRecorded(describeCurrentTransfer(task)));
+    },
+    // ...and the result is kept for this tab's next page, which applies it
+    // rather than run the task again. In `sessionStorage`, per account.
+    unrecordedResultsKey: `${getState().accountName}ikaUnrecordedTaskResults`,
     onTaskDropped: (task, reason) => {
       notify({
         kind: "taskDropped",

@@ -117,6 +117,14 @@ export const QUEUE_VIEW = {
   confirmClear: (pending: number) => `Remove all ${pending} queued task(s)?`,
 } as const;
 
+/** The task runner, when it cannot go on. */
+export const QUEUE_RUNNER = {
+  resultNotRecorded: (task: string) =>
+    `The browser's storage is full: "${task}" ran, but the queue could not ` +
+    "record it. The queue has stopped so it is not run again; free some " +
+    "storage, check the queue, then reload the page.",
+} as const;
+
 /** The status line describing what is transferring. */
 export const TRANSFER_STATUS = {
   idle: "Nothing is transferring",

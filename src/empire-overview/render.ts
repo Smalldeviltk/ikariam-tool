@@ -1738,13 +1738,9 @@ export const render: any = {
       Constant.LanguageData[lang].fullArmyTable +
       "</nobr></span>" +
       // + ' <span><input type="checkbox" id="empire_playerInfo" ' + (database.settings.playerInfo.value ? 'checked="checked"' : '') + '/><nobr data-tooltip="'+ Constant.LanguageData[lang].playerInfo_description +'"> '+ Constant.LanguageData[lang].playerInfo +'</nobr></span>'
-      ' <span><input type="checkbox" id="empire_onIkaLogs" ' +
-      (database.settings.onIkaLogs.value ? 'checked="checked"' : "") +
-      '/><nobr data-tooltip="' +
-      Constant.LanguageData[lang].onIkaLogs_description +
-      '"> ' +
-      Constant.LanguageData[lang].onIkaLogs +
-      "</nobr></span>" +
+      // REMOVED (not in the original): the IkaLogs setting. Switched on, it
+      // loaded a script from ikalogs.ru into the game's page. Its entry stays
+      // in the settings schema, so stored settings still load.
       // Added (not in the original). Stored by
       // core/notifications, which Send Resources reads too, not in
       // database.settings.
@@ -1952,9 +1948,6 @@ export const render: any = {
       })
       .on("change", "#empire_playerInfo", function () {
         database.settings.playerInfo.value = this.checked;
-      })
-      .on("change", "#empire_onIkaLogs", function () {
-        database.settings.onIkaLogs.value = this.checked;
       })
       .on("change", "#empire_controlCenter", function () {
         database.settings.controlCenter.value = this.checked;
@@ -3637,7 +3630,17 @@ export const render: any = {
     if (!rows) {
       rows = this.getAllRowsForCity(city);
     }
-    rows.find("span.ap").text(city.getAvailableActions + "/" + city.maxAP);
+    // Fixed (not in the original): the table of maximums stops at Town Hall
+    // level 65, and past it the cell read "N/undefined". With no maximum
+    // known, the points alone.
+    const maxAP = city.maxAP;
+    rows
+      .find("span.ap")
+      .text(
+        maxAP === undefined
+          ? String(city.getAvailableActions)
+          : city.getAvailableActions + "/" + maxAP,
+      );
     rows
       .find("span.garrisonlimit img")
       .attr("src", "cdn/all/both/advisors/military/bang_soldier.png");

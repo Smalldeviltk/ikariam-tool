@@ -188,6 +188,46 @@ describe("TabLock", () => {
     lock.acquire();
     expect(lock.isHeld).toBe(true);
   });
+
+  it(
+    "REGRESSION: grants the lock as if there were no Web Locks when the " +
+      "browser refuses the request - the refusal was swallowed with the " +
+      "aborts, and the runner waited for ever",
+    async () => {
+      const refusing = {
+        request: () =>
+          Promise.reject(new DOMException("refused", "SecurityError")),
+        query: async () => ({ held: [], pending: [] }),
+      } as unknown as LockManager;
+      const onChange = vi.fn();
+      const lock = new TabLock("ika-task-runner:tester", refusing, onChange);
+
+      lock.acquire();
+      await settle();
+
+      expect(lock.isHeld).toBe(true);
+      expect(onChange).toHaveBeenCalledWith(true);
+    },
+  );
+
+  it("a refusal that comes after the tab stopped waiting grants nothing", async () => {
+    let refuse: (error: unknown) => void = () => {};
+    const refusing = {
+      request: () =>
+        new Promise((_resolve, reject) => {
+          refuse = reject;
+        }),
+      query: async () => ({ held: [], pending: [] }),
+    } as unknown as LockManager;
+    const lock = new TabLock("ika-task-runner:tester", refusing);
+
+    lock.acquire();
+    lock.release();
+    refuse(new DOMException("refused", "SecurityError"));
+    await settle();
+
+    expect(lock.isHeld).toBe(false);
+  });
 });
 
 describe("TaskQueue", () => {
@@ -826,6 +866,343 @@ describe("TaskRunner", () => {
     await tick(3);
     expect(calls).toHaveLength(0);
     expect(runner.isBusy).toBe(false);
+  });
+});
+
+describe("a result the stored queue could not take", () => {
+  /** A store whose writes fail once `fill` is called, like a full storage. */
+  function fillableStore(): { store: Store; fill: () => void } {
+    const store = memoryStore();
+    let full = false;
+    return {
+      store: {
+        ...store,
+        setJSON: (key, value) => {
+          if (full) throw new DOMException("full", "QuotaExceededError");
+          store.setJSON(key, value);
+        },
+      },
+      fill: () => {
+        full = true;
+      },
+    };
+  }
+
+  /** A queue holding one shipment whose handler fills the storage, then answers `status`. */
+  function shipmentThatFills(status: "done" | "defer" | "failed") {
+    const { store, fill } = fillableStore();
+    const queue = new TaskQueue(store, "q");
+    queue.push(ship("1"));
+    const handler = vi.fn(async (): Promise<TaskResult> => {
+      fill();
+      return status === "failed"
+        ? { status, reason: "refused" }
+        : ({ status } as TaskResult);
+    });
+    const notRecorded = vi.fn();
+    const onDrain = vi.fn();
+    const runner = new TaskRunner(queue, {
+      intervalMs: 1000,
+      onResultNotRecorded: notRecorded,
+      onDrain,
+    }).register("sendResource", handler);
+    return { queue, handler, notRecorded, onDrain, runner };
+  }
+
+  it(
+    "REGRESSION: a shipment that sailed is not sent again when its done " +
+      "could not be written - the failed write was taken for a throw by " +
+      "the handler and the task ran again, up to the throw limit",
+    async () => {
+      const { handler, notRecorded, runner } = shipmentThatFills("done");
+
+      await runner.runOnce();
+      await runner.runOnce();
+      await runner.runOnce();
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      expect(notRecorded).toHaveBeenCalledTimes(1);
+      expect(runner.isHalted).toBe(true);
+    },
+  );
+
+  it("stops for good on this page: no drain, and Start does nothing", async () => {
+    const { onDrain, runner } = shipmentThatFills("done");
+    runner.start();
+
+    await runner.runOnce();
+    expect(runner.isRunning).toBe(false);
+    runner.start();
+    expect(runner.isRunning).toBe(false);
+    await runner.runOnce();
+
+    // The drain reloads the page, where the stored task would run again.
+    expect(onDrain).not.toHaveBeenCalled();
+  });
+
+  it("treats a dropped task the same way", async () => {
+    const { handler, notRecorded, runner } = shipmentThatFills("failed");
+
+    await runner.runOnce();
+    await runner.runOnce();
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(notRecorded).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a deferred task's failed move go: it did nothing to the game", async () => {
+    const { handler, notRecorded, runner } = shipmentThatFills("defer");
+
+    await runner.runOnce();
+    await runner.runOnce();
+
+    expect(runner.isHalted).toBe(false);
+    expect(notRecorded).not.toHaveBeenCalled();
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
+  describe("on the page after the stop", () => {
+    const KEPT_KEY = "testerikaUnrecordedTaskResults";
+
+    /** One stored queue every "page" below reads, with a switch for full. */
+    function sharedStore() {
+      const inner = memoryStore();
+      let full = false;
+      const store: Store = {
+        ...inner,
+        setJSON: (key, value) => {
+          if (full) throw new DOMException("full", "QuotaExceededError");
+          inner.setJSON(key, value);
+        },
+      };
+      return { store, setFull: (value: boolean) => void (full = value) };
+    }
+
+    /** A page's runner over the shared store, as `start()` builds it. */
+    function page(
+      store: Store,
+      handler: (task: Task) => Promise<TaskResult>,
+      extra: Partial<ConstructorParameters<typeof TaskRunner>[1]> = {},
+    ) {
+      const notRecorded = vi.fn();
+      const dropped = vi.fn();
+      const spy = vi.fn(handler);
+      const runner = new TaskRunner(new TaskQueue(store, "q"), {
+        intervalMs: 1000,
+        onResultNotRecorded: notRecorded,
+        onTaskDropped: dropped,
+        unrecordedResultsKey: KEPT_KEY,
+        ...extra,
+      }).register("sendResource", spy);
+      return { runner, handler: spy, notRecorded, dropped };
+    }
+
+    /** First page: the shipment sails, the storage is full, its result kept. */
+    async function sailThenFill(result: (task: Task) => TaskResult) {
+      const shared = sharedStore();
+      new TaskQueue(shared.store, "q").push(ship("1", 100));
+      const first = page(shared.store, async (task) => {
+        shared.setFull(true);
+        return result(task);
+      });
+      await first.runner.runOnce();
+      expect(first.runner.isHalted).toBe(true);
+      return shared;
+    }
+
+    beforeEach(() => sessionStorage.clear());
+    afterEach(() => {
+      vi.restoreAllMocks();
+      sessionStorage.clear();
+    });
+
+    it(
+      "REGRESSION: applies the kept result instead of sending the shipment " +
+        "again - the stop was in memory, so the page the click reloaded ran " +
+        "the stored task again",
+      async () => {
+        const shared = await sailThenFill(() => ({ status: "done" }));
+        shared.setFull(false);
+
+        const next = page(shared.store, async () => ({ status: "done" }));
+        await next.runner.runOnce();
+        await next.runner.runOnce();
+
+        expect(next.handler).not.toHaveBeenCalled();
+        expect(new TaskQueue(shared.store, "q").length).toBe(0);
+        expect(sessionStorage.getItem(KEPT_KEY)).toBeNull();
+      },
+    );
+
+    it("stops again, without running it, while the storage is still full", async () => {
+      const stillFull = await sailThenFill(() => ({ status: "done" }));
+      const next = page(stillFull.store, async () => ({ status: "done" }));
+      await next.runner.runOnce();
+      await next.runner.runOnce();
+
+      expect(next.handler).not.toHaveBeenCalled();
+      expect(next.runner.isHalted).toBe(true);
+      expect(next.notRecorded).toHaveBeenCalledTimes(1);
+      expect(sessionStorage.getItem(KEPT_KEY)).not.toBeNull();
+    });
+
+    it("never applies a kept result to a task of another type", async () => {
+      const shared = sharedStore();
+      const task = new TaskQueue(shared.store, "q").push(ship("1"));
+      sessionStorage.setItem(
+        KEPT_KEY,
+        JSON.stringify({
+          [task.id]: { type: "upgradeBuilding", result: { status: "done" } },
+        }),
+      );
+
+      const next = page(shared.store, async () => ({ status: "done" }));
+      await next.runner.runOnce();
+
+      expect(next.handler).toHaveBeenCalledTimes(1);
+    });
+
+    it("applies a kept part-shipment once, then ships the rest", async () => {
+      const shared = await sailThenFill((task) => ({
+        status: "progress",
+        task: withAmount(task, 40),
+      }));
+      shared.setFull(false);
+
+      const next = page(shared.store, async () => ({ status: "done" }));
+      await next.runner.runOnce();
+      expect(next.handler).not.toHaveBeenCalled();
+      expect(amountOf(new TaskQueue(shared.store, "q").head())).toBe(40);
+
+      await next.runner.runOnce();
+      expect(next.handler).toHaveBeenCalledTimes(1);
+      expect(amountOf(next.handler.mock.calls[0][0])).toBe(40);
+      expect(new TaskQueue(shared.store, "q").length).toBe(0);
+    });
+
+    it("still stops, and nothing escapes, when the session cannot keep it either", async () => {
+      // Restored by hand: `vi.restoreAllMocks` left this spy on happy-dom's
+      // `sessionStorage`, and it broke the tests after this one.
+      const sessionWrite = vi
+        .spyOn(sessionStorage, "setItem")
+        .mockImplementation(() => {
+          throw new DOMException("full", "QuotaExceededError");
+        });
+      try {
+        const shared = sharedStore();
+        new TaskQueue(shared.store, "q").push(ship("1"));
+        const first = page(shared.store, async () => {
+          shared.setFull(true);
+          return { status: "done" };
+        });
+
+        await expect(first.runner.runOnce()).resolves.toBeUndefined();
+        expect(first.runner.isHalted).toBe(true);
+        expect(first.notRecorded).toHaveBeenCalledTimes(1);
+      } finally {
+        sessionWrite.mockRestore();
+      }
+    });
+
+    it(
+      "REGRESSION: stops when the task given up on cannot be removed - the " +
+        "throw reset its count, so it ran five more times, for ever",
+      async () => {
+        const shared = sharedStore();
+        new TaskQueue(shared.store, "q").push(ship("1"));
+        shared.setFull(true);
+        const first = page(
+          shared.store,
+          async () => {
+            throw new Error("no destination list");
+          },
+          { maxConsecutiveErrors: 2 },
+        );
+
+        for (let lap = 0; lap < 5; lap++) await first.runner.runOnce();
+
+        expect(first.handler).toHaveBeenCalledTimes(2);
+        expect(first.runner.isHalted).toBe(true);
+
+        // The next page drops it, as this one meant to.
+        shared.setFull(false);
+        const next = page(shared.store, async () => ({ status: "done" }));
+        await next.runner.runOnce();
+        expect(next.handler).not.toHaveBeenCalled();
+        expect(next.dropped).toHaveBeenCalledTimes(1);
+        expect(new TaskQueue(shared.store, "q").length).toBe(0);
+      },
+    );
+
+    it(
+      "REGRESSION: stops when a task with no handler cannot be removed - " +
+        "the throw escaped the tick",
+      async () => {
+        const shared = sharedStore();
+        new TaskQueue(shared.store, "q").push(build("Athens"));
+        shared.setFull(true);
+        const first = page(shared.store, async () => ({ status: "done" }));
+
+        await expect(first.runner.runOnce()).resolves.toBeUndefined();
+        await expect(first.runner.runOnce()).resolves.toBeUndefined();
+        expect(first.runner.isHalted).toBe(true);
+        expect(first.notRecorded).toHaveBeenCalledTimes(1);
+      },
+    );
+  });
+
+  describe("with the whole storage full", () => {
+    // Restored by hand: `vi.restoreAllMocks` leaves a spy on happy-dom's
+    // storage objects in place.
+    let storageWrite: { mockRestore(): void } | undefined;
+    afterEach(() => {
+      storageWrite?.mockRestore();
+      storageWrite = undefined;
+      document.body.innerHTML = "";
+    });
+
+    it(
+      "REGRESSION: a shipment that sailed is not sent again when its log " +
+        "line cannot be stored - the line threw after the submit click, the " +
+        "runner took the shipment for not sent and sent it every second",
+      async () => {
+        // The real logger: it stores a line only while its box is on the page.
+        const { logInfo: realLogInfo } =
+          await vi.importActual<typeof import("./logger")>("./logger");
+        document.body.innerHTML = '<textarea id="txtLogger"></textarea>';
+        const { store, fill } = fillableStore();
+        const queue = new TaskQueue(store, "q");
+        queue.push(ship("1"));
+        const submit = vi.fn(() => {
+          // The click is what fills the storage, so the shipment does sail.
+          fill();
+          storageWrite = vi
+            .spyOn(localStorage, "setItem")
+            .mockImplementation(() => {
+              throw new DOMException("full", "QuotaExceededError");
+            });
+        });
+        const runner = new TaskRunner(queue, {
+          intervalMs: 1000,
+          onResultNotRecorded: () => {},
+        }).register("sendResource", async (): Promise<TaskResult> => {
+          submit();
+          realLogInfo("Sent 100 wood [Freighter]");
+          return { status: "done" };
+        });
+
+        await runner.runOnce();
+        await runner.runOnce();
+        await runner.runOnce();
+
+        expect(submit).toHaveBeenCalledTimes(1);
+        expect(runner.isHalted).toBe(true);
+        // Not stored, but still shown.
+        expect(document.querySelector("#txtLogger")?.textContent).toContain(
+          "Sent 100 wood [Freighter]",
+        );
+      },
+    );
   });
 });
 

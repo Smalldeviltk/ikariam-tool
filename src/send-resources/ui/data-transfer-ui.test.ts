@@ -155,15 +155,19 @@ describe("importDataFromFile", () => {
 
   it(
     "keeps another account's entries under that account when not asked " +
-      "to move them, and says so",
+      "to move them, and says so in the confirmation that follows - a " +
+      "toast shown just before it sat behind the box",
     async () => {
       pickFile(bundleOf("Alice"));
-      answer(false, true);
+      const confirm = answer(false, true);
 
       importDataFromFile();
       await imported();
 
-      expect(showToast).toHaveBeenCalledWith(
+      expect(String(confirm.mock.calls[1][0])).toContain(
+        DATA_TRANSFER.skippingOtherAccount,
+      );
+      expect(showToast).not.toHaveBeenCalledWith(
         DATA_TRANSFER.skippingOtherAccount,
       );
       expect(localStorage.getItem("AlicelistSender")).toBe('["0"]');

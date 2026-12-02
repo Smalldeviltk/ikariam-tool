@@ -322,8 +322,20 @@ export class TabLock {
           this.releaseHeld = resolve;
         });
       })
-      // An abort while still waiting rejects the request; nothing to do.
-      .catch(() => {});
+      .catch((error: unknown) => {
+        // An abort while still waiting rejects the request — `release` aborts
+        // too — and nothing is to be done.
+        if (abort.signal.aborted) return;
+        // Anything else (the browser refusing the lock API) left the runner
+        // waiting for a grant that never came, with no word anywhere. Record
+        // it and run as a browser without Web Locks does: granted at once,
+        // without the cross-tab protection.
+        writeToConsole("error", error);
+        reportBug("manual", error, { where: "tab lock", lock: this.name });
+        this.abortWait = null;
+        this.held = true;
+        this.onChange?.(true);
+      });
   }
 
   /** Give the lock back, or stop waiting for it. */
@@ -350,6 +362,9 @@ export class TabLock {
  * so five in a row is over a minute of the same failure.
  */
 const DEFAULT_MAX_ERRORS = 5;
+
+/** Results the stored queue could not take, by task id, with the task's type. */
+type UnrecordedResults = Record<string, { type: TaskType; result: TaskResult }>;
 
 /** Queue poll interval when none is given; the original's send loop used 1 s. */
 const DEFAULT_INTERVAL_MS = 1000;
@@ -390,6 +405,25 @@ export interface TaskRunnerOptions {
    * gone at that point, which is worth telling them.
    */
   onTaskDropped?: (task: Task, reason: string) => void;
+  /**
+   * Called when a task's handler finished but its result could not be written
+   * to the stored queue (storage full). The runner has stopped by then, and
+   * stays stopped until the page reloads.
+   */
+  onResultNotRecorded?: (task: Task, error: unknown) => void;
+  /**
+   * `sessionStorage` key where such a result is kept for this tab's next
+   * page, which applies it instead of running the task again.
+   *
+   * Needed because the stop is in memory and a shipment's click reloads the
+   * page: the task was still in the stored queue there, the new page started
+   * the runner again, and with the storage still full the same cargo could
+   * be sent on every load. `sessionStorage` is not where the queue lives (a
+   * quota of its own in Chrome); if it is full too, nothing is kept and the
+   * next page behaves as it did before. Per account, as a tab's session
+   * outlives a switch of account. Without a key nothing is kept.
+   */
+  unrecordedResultsKey?: string;
   /**
    * How many times one task may throw in a row before it is given up on.
    *
@@ -446,6 +480,14 @@ export class TaskRunner {
   private readonly blockedTypes = new Set<TaskType>();
   /** Id of the task whose handler is running, while `busy`. */
   private runningTaskId: string | null = null;
+  /**
+   * Set once a task's result could not be written to the stored queue
+   * (storage full): the task still sits in it as if never run, and a shipment
+   * that sailed would be sent again. The runner stops and refuses to start or
+   * tick again until the page reloads, whatever the timers' switches say. In
+   * memory, since writing is exactly what failed.
+   */
+  private halted = false;
 
   constructor(
     private readonly queue: TaskQueue,
@@ -468,6 +510,11 @@ export class TaskRunner {
     return this.busy;
   }
 
+  /** Stopped for good on this page: a task's result could not be recorded. */
+  get isHalted(): boolean {
+    return this.halted;
+  }
+
   /**
    * The task this runner is working on; between ticks, the one the next tick
    * would pick. `null` while it is stopped and idle, or has nothing it may run.
@@ -488,7 +535,7 @@ export class TaskRunner {
   }
 
   start(): void {
-    if (this.timer !== null) return;
+    if (this.timer !== null || this.halted) return;
     this.drained = false;
     // A rest left from before a stop must not hold back a fresh start: the
     // player pressed Start to run the queue now, not after the cooldown.
@@ -533,6 +580,9 @@ export class TaskRunner {
   }
 
   private async tick(): Promise<void> {
+    // Not even the drain: its reload would bring back a task whose result
+    // could not be recorded, and run it again.
+    if (this.halted) return;
     if (this.busy) return;
     if (this.options.canRun && !this.options.canRun()) return;
     if (Date.now() < this.pausedUntil) return;
@@ -548,96 +598,222 @@ export class TaskRunner {
     }
     this.drained = false;
 
+    // What an earlier page of this tab could not record is applied, not run
+    // again — before the UI check: the game's page is not needed for it.
+    if (this.applyKeptResult(task)) return;
+
     if (this.options.isUiReady && !this.options.isUiReady()) return;
 
     const handler = this.handlers.get(task.type);
     if (!handler) {
-      logInfo(`No handler registered for task "${task.type}", dropping it`);
-      this.queue.removeById(task.id);
+      const reason = `No handler registered for task "${task.type}"`;
+      logInfo(`${reason}, dropping it`);
+      try {
+        this.queue.removeById(task.id);
+      } catch (e) {
+        this.haltOnUnrecordedResult(task, { status: "failed", reason }, e);
+      }
       return;
     }
 
     this.busy = true;
     this.runningTaskId = task.id;
     try {
-      const result = await handler(task);
-      if (result.status !== "defer") this.deferStreak = 0;
-      // It returned rather than threw, so whatever was wrong before is over.
-      this.errorStreaks.delete(task.id);
-      if (result.status === "retry") this.blockedTypes.add(task.type);
-      else this.blockedTypes.delete(task.type);
+      let result: TaskResult;
+      try {
+        result = await handler(task);
+      } catch (e) {
+        // A thrown handler does NOT drop the task: most throws here are the DOM
+        // not being ready yet, and the next tick will succeed. A genuinely broken
+        // task must return `failed` explicitly.
+        const message = errorMessage(e);
+        logInfo(`Error while running task ${task.type}: ${message}`);
+        reportBug("task-error", e, {
+          taskType: task.type,
+          taskData: task.data,
+        });
+        // Never a bare `console.error`: on the game's page it is not a
+        // function, and throwing here skipped the streak count below.
+        writeToConsole("error", e);
 
-      switch (result.status) {
-        case "done":
-          this.queue.removeById(task.id);
-          break;
-        case "progress":
-          this.queue.replaceById(task.id, result.task);
-          break;
-        case "retry":
-          // Leave the task in place. Its type is skipped while another type
-          // can run, then it is tried again.
-          break;
-        case "defer": {
-          this.queue.moveToBack(task.id);
-          this.deferStreak += 1;
-          // A full lap with nothing runnable: back off instead of spinning.
-          // Tasks passed over by `allowsType` take no part in the lap.
-          if (this.deferStreak >= this.allowedTasks().length) {
-            const cooldown =
-              this.options.deferCooldownMs ?? DEFAULT_DEFER_COOLDOWN_MS;
-            this.pausedUntil = Date.now() + cooldown;
-            this.deferStreak = 0;
-            logInfo(
-              `Nothing in the queue can run right now (${result.reason ?? "deferred"}); ` +
-                `pausing for ${Math.round(cooldown / 1000)}s`,
+        // ...but "the next tick will succeed" has to stop being assumed at some
+        // point. A task that has thrown this many times in a row is not waiting
+        // on the DOM, it is broken, and every further lap repeats whatever the
+        // handler did before it threw — which for a shipment means driving the
+        // game's UI. Drop it, the same way an explicit `failed` is dropped.
+        const streak = (this.errorStreaks.get(task.id) ?? 0) + 1;
+        const limit = this.options.maxConsecutiveErrors ?? DEFAULT_MAX_ERRORS;
+        if (streak >= limit) {
+          logInfo(
+            `Task ${task.type} threw ${streak} times in a row, giving up on it: ${message}`,
+          );
+          // The drop is a result too: with the storage full the removal
+          // threw out of here after the count was reset, so the task stayed
+          // and ran five more times, for ever.
+          try {
+            this.queue.removeById(task.id);
+          } catch (removeError) {
+            this.haltOnUnrecordedResult(
+              task,
+              { status: "failed", reason: message },
+              removeError,
             );
+            return;
           }
-          break;
+          this.errorStreaks.delete(task.id);
+          this.options.onTaskDropped?.(task, message);
+        } else {
+          this.errorStreaks.set(task.id, streak);
         }
-        case "failed":
-          logInfo(`Task ${task.type} failed: ${result.reason}`);
-          // A dropped task is silent data loss from the user's point of view,
-          // so it is worth a bug record even though nothing threw.
-          reportBug("task-failed", new Error(result.reason), {
-            taskType: task.type,
-            taskData: task.data,
-          });
-          this.queue.removeById(task.id);
-          this.options.onTaskDropped?.(task, result.reason);
-          break;
+        return;
       }
-    } catch (e) {
-      // A thrown handler does NOT drop the task: most throws here are the DOM
-      // not being ready yet, and the next tick will succeed. A genuinely broken
-      // task must return `failed` explicitly.
-      const message = errorMessage(e);
-      logInfo(`Error while running task ${task.type}: ${message}`);
-      reportBug("task-error", e, { taskType: task.type, taskData: task.data });
-      // Never a bare `console.error`: on the game's page it is not a
-      // function, and throwing here skipped the streak count below.
-      writeToConsole("error", e);
-
-      // ...but "the next tick will succeed" has to stop being assumed at some
-      // point. A task that has thrown this many times in a row is not waiting
-      // on the DOM, it is broken, and every further lap repeats whatever the
-      // handler did before it threw — which for a shipment means driving the
-      // game's UI. Drop it, the same way an explicit `failed` is dropped.
-      const streak = (this.errorStreaks.get(task.id) ?? 0) + 1;
-      const limit = this.options.maxConsecutiveErrors ?? DEFAULT_MAX_ERRORS;
-      if (streak >= limit) {
-        logInfo(
-          `Task ${task.type} threw ${streak} times in a row, giving up on it: ${message}`,
-        );
-        this.errorStreaks.delete(task.id);
-        this.queue.removeById(task.id);
-        this.options.onTaskDropped?.(task, message);
-      } else {
-        this.errorStreaks.set(task.id, streak);
+      // Recording the result is kept out of the handler's try: a write that
+      // failed there (storage full) was taken for a throw by the handler, the
+      // task stayed in the stored queue, and a shipment that had sailed was
+      // sent again on the next tick, up to the throw limit.
+      try {
+        this.recordResult(task, result);
+      } catch (e) {
+        this.haltOnUnrecordedResult(task, result, e);
       }
     } finally {
       this.busy = false;
       this.runningTaskId = null;
+    }
+  }
+
+  /** Apply a handler's result to the stored queue and the runner's state. */
+  private recordResult(task: Task, result: TaskResult): void {
+    if (result.status !== "defer") this.deferStreak = 0;
+    // It returned rather than threw, so whatever was wrong before is over.
+    this.errorStreaks.delete(task.id);
+    if (result.status === "retry") this.blockedTypes.add(task.type);
+    else this.blockedTypes.delete(task.type);
+
+    switch (result.status) {
+      case "done":
+        this.queue.removeById(task.id);
+        break;
+      case "progress":
+        this.queue.replaceById(task.id, result.task);
+        break;
+      case "retry":
+        // Leave the task in place. Its type is skipped while another type
+        // can run, then it is tried again.
+        break;
+      case "defer": {
+        this.queue.moveToBack(task.id);
+        this.deferStreak += 1;
+        // A full lap with nothing runnable: back off instead of spinning.
+        // Tasks passed over by `allowsType` take no part in the lap.
+        if (this.deferStreak >= this.allowedTasks().length) {
+          const cooldown =
+            this.options.deferCooldownMs ?? DEFAULT_DEFER_COOLDOWN_MS;
+          this.pausedUntil = Date.now() + cooldown;
+          this.deferStreak = 0;
+          logInfo(
+            `Nothing in the queue can run right now (${result.reason ?? "deferred"}); ` +
+              `pausing for ${Math.round(cooldown / 1000)}s`,
+          );
+        }
+        break;
+      }
+      case "failed":
+        logInfo(`Task ${task.type} failed: ${result.reason}`);
+        // A dropped task is silent data loss from the user's point of view,
+        // so it is worth a bug record even though nothing threw.
+        reportBug("task-failed", new Error(result.reason), {
+          taskType: task.type,
+          taskData: task.data,
+        });
+        this.queue.removeById(task.id);
+        this.options.onTaskDropped?.(task, result.reason);
+        break;
+    }
+  }
+
+  /**
+   * A result that could not be written to the stored queue. A deferred task
+   * did nothing to the game, so a failed move to the back is let go. Anything
+   * else may have acted on the game already, so the runner stops for good on
+   * this page — not even its drain, which reloads the page, where the task
+   * would run again. Nothing here writes to the queue's storage: that is
+   * what failed (`reportBug` guards its own write). The result is kept in
+   * `sessionStorage` for the next page instead (`unrecordedResultsKey`).
+   */
+  private haltOnUnrecordedResult(
+    task: Task,
+    result: TaskResult,
+    error: unknown,
+  ): void {
+    writeToConsole("error", error);
+    if (result.status === "defer" || result.status === "retry") return;
+    this.halted = true;
+    this.stop();
+    this.keepResult(task, result);
+    reportBug("manual", error, {
+      where: "task result not recorded",
+      taskType: task.type,
+      taskData: task.data,
+      result: result.status,
+    });
+    this.options.onResultNotRecorded?.(task, error);
+  }
+
+  /**
+   * Apply the result an earlier page kept for this task, if there is one.
+   * True when there was: the task is not run on this tick either way.
+   */
+  private applyKeptResult(task: Task): boolean {
+    const kept = this.readKeptResults();
+    const entry = kept[task.id];
+    // The type too: a kept result is never applied to another task.
+    if (!entry || entry.type !== task.type) return false;
+    try {
+      this.recordResult(task, entry.result);
+    } catch (e) {
+      // Still full: stopped again, and the result stays kept.
+      this.haltOnUnrecordedResult(task, entry.result, e);
+      return true;
+    }
+    // Forgotten once applied: a kept `progress` keeps the task's id, and
+    // would otherwise be applied again over the rest of the order.
+    delete kept[task.id];
+    this.writeKeptResults(kept);
+    logInfo(
+      `Recorded what the last page could not: ${task.type} ${entry.result.status}`,
+    );
+    return true;
+  }
+
+  private keepResult(task: Task, result: TaskResult): void {
+    const kept = this.readKeptResults();
+    kept[task.id] = { type: task.type, result };
+    this.writeKeptResults(kept);
+  }
+
+  private readKeptResults(): UnrecordedResults {
+    const key = this.options.unrecordedResultsKey;
+    if (!key) return {};
+    try {
+      const parsed: unknown = JSON.parse(sessionStorage.getItem(key) ?? "{}");
+      return parsed && typeof parsed === "object"
+        ? (parsed as UnrecordedResults)
+        : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private writeKeptResults(kept: UnrecordedResults): void {
+    const key = this.options.unrecordedResultsKey;
+    if (!key) return;
+    try {
+      if (Object.keys(kept).length === 0) sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, JSON.stringify(kept));
+    } catch (e) {
+      // Full too: nothing is kept, and the next page runs the task as before.
+      writeToConsole("error", e);
     }
   }
 }

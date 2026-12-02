@@ -141,17 +141,23 @@ export function importDataFromFile(): void {
         );
 
         let remapAccountTo: string | undefined;
+        // Said in the confirmation that follows, not in a toast: shown just
+        // before `confirm()`, the toast sat behind its box or was gone by
+        // the time the box was answered.
+        let keptNote = "";
         if (foreign.length > 0) {
           const remap = confirm(
             DATA_TRANSFER.otherAccount(foreign.join(", "), accountName),
           );
           remapAccountTo = remap ? accountName : undefined;
-          if (!remap) {
-            showToast(DATA_TRANSFER.skippingOtherAccount);
-          }
+          if (!remap) keptNote = DATA_TRANSFER.skippingOtherAccount + "\n\n";
         }
 
-        if (!confirm(DATA_TRANSFER.confirmImport(describeBundle(bundle)))) {
+        if (
+          !confirm(
+            keptNote + DATA_TRANSFER.confirmImport(describeBundle(bundle)),
+          )
+        ) {
           return;
         }
 

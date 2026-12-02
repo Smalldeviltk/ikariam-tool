@@ -275,6 +275,37 @@ describe("Empire Overview startup", () => {
   );
 
   it(
+    "REGRESSION: loads no script from ikalogs.ru, even with the IkaLogs " +
+      "setting stored on, and offers no such setting",
+    async () => {
+      // Seeded before the entry point is evaluated: the board reads its
+      // storage then. Spelled out here, as importing `./empire` on its own
+      // runs into the import cycle the entry point orders.
+      const { empireKeyPrefix } = await import("@core/storage");
+      localStorage.setItem(
+        empireKeyPrefix("Smalldevil") + "settings",
+        JSON.stringify({
+          version: 1.1831,
+          onIkaLogs: { _name: "onIkaLogs", _value: true },
+        }),
+      );
+
+      await boot();
+
+      // The stored settings were read, the old switch with them.
+      const { database } = await import("./database");
+      expect(database.settings.onIkaLogs.value).toBe(true);
+      const scripts = [...document.querySelectorAll("script")].map(
+        (script) => script.src,
+      );
+      expect(scripts.filter((src) => src.includes("ikalogs"))).toEqual([]);
+      // The Settings tab is drawn, without the IkaLogs checkbox.
+      expect(document.querySelector("#empire_Reset_Button")).not.toBeNull();
+      expect(document.querySelector("#empire_onIkaLogs")).toBeNull();
+    },
+  );
+
+  it(
     "puts a sync mark in the Town header of all three town tables, and " +
       "spins it while Send Resources refreshes every town",
     async () => {
@@ -307,6 +338,37 @@ describe("Empire Overview startup", () => {
       } finally {
         (window as any).ikariam = game;
       }
+    },
+  );
+
+  it(
+    "REGRESSION: wraps the game's updateGlobalData once the model comes, " +
+      "when it was missing at DOM ready - it was never wrapped at all",
+    async () => {
+      await import("./main");
+      const game = (window as any).ikariam;
+      const model = game.model;
+      game.model = undefined;
+      setReadyState("complete");
+      document.dispatchEvent(new Event("DOMContentLoaded"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const gameUpdate = vi.fn(() => "the game's answer");
+      model.updateGlobalData = gameUpdate;
+      game.model = model;
+      const { events } = await import("./events");
+      const { Constant } = await import("./constants");
+      events(Constant.Events.MODEL_AVAILABLE).pub();
+
+      expect(model.updateGlobalData).not.toBe(gameUpdate);
+      expect(model.updateGlobalData({})).toBe("the game's answer");
+      expect(gameUpdate).toHaveBeenCalledTimes(1);
+
+      // Heard again: still one wrapper, which still reaches the game once.
+      events(Constant.Events.MODEL_AVAILABLE).pub();
+      model.updateGlobalData({});
+      expect(gameUpdate).toHaveBeenCalledTimes(2);
+      expect(model.ResourceProduction_updateGlobalData).toBe(gameUpdate);
     },
   );
 
@@ -1233,6 +1295,26 @@ describe("Empire Overview startup", () => {
       expect(movements).toHaveLength(1);
       expect(movements[0]._military.getUnit("slinger")).toBe(1234);
     });
+
+    it(
+      "REGRESSION: shows a town's action points alone when no maximum is " +
+        'known - past Town Hall level 65 the cell read "N/undefined"',
+      async () => {
+        await boot();
+        const { render } = await import("./render");
+        const $ = (await import("./jquery")).default;
+        const row = $('<tr><td><span class="ap"></span></td></tr>');
+
+        render.setActionPoints(
+          { getAvailableActions: 7, maxAP: undefined },
+          row,
+        );
+        expect(row.find("span.ap").text()).toBe("7");
+
+        render.setActionPoints({ getAvailableActions: 7, maxAP: 9 }, row);
+        expect(row.find("span.ap").text()).toBe("7/9");
+      },
+    );
 
     it(
       "REGRESSION: a fetched town does not become the board's current " +

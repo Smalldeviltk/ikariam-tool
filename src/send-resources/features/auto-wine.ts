@@ -217,8 +217,25 @@ export type WineSourceChoice = WineSourceCandidate & {
 };
 
 /** Hours its stock lasts at its own consumption; a town drinking none, forever. */
-function hoursOfWineLeft(town: WineSourceCandidate): number {
+function hoursOfWineLeft(town: { stock: number; consume: number }): number {
   return town.consume > 0 ? town.stock / town.consume : Infinity;
+}
+
+/**
+ * The order a wine run ships in, and the order its preview lists the towns:
+ * fewest hours of wine left now first, so the one closest to running dry does
+ * not wait behind towns that can hold out longer. For `Array.prototype.sort`,
+ * which is stable: towns that tie keep their configured order. A town drinking
+ * none goes last.
+ */
+export function byFewestHoursLeft(
+  a: { stock: number; consume: number },
+  b: { stock: number; consume: number },
+): number {
+  const hoursA = hoursOfWineLeft(a);
+  const hoursB = hoursOfWineLeft(b);
+  if (hoursA === hoursB) return 0;
+  return hoursA < hoursB ? -1 : 1;
 }
 
 /**
@@ -513,13 +530,9 @@ export function enqueueWineRun(fromTown: string): number {
   const { queue } = getState();
   queue.removeByLabel(AUTO_WINE_LABEL);
 
-  // Ship first to the town with the fewest hours of wine left now, so the
-  // one closest to running dry does not wait behind towns that can hold out
-  // longer. Only towns that drink get a share, so `consume` is never 0 here;
-  // `sort` is stable, so towns that tie keep their configured order.
   const fewestHoursFirst = plan.allocations
     .filter((allocation) => allocation.add > 0)
-    .sort((a, b) => a.stock / a.consume - b.stock / b.consume);
+    .sort(byFewestHoursLeft);
 
   let added = 0;
   for (const allocation of fewestHoursFirst) {

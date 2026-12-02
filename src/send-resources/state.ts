@@ -260,6 +260,25 @@ interface LegacyResourceJson {
 }
 
 /**
+ * Delete what older builds stored and nothing reads any more:
+ *
+ *  - `ikaQueueNoteMachine` (unprefixed): this computer's id for the notepad
+ *    lease between two computers, read by nothing since that lease was
+ *    taken out;
+ *  - `ikaWindowOpen_<panel id>` (this account): whether the panel was left
+ *    open, read by nothing since the panel is always open.
+ *
+ * Exact keys only — the panel's position sits next to the second under
+ * `ikaWindow_<panel id>`. On every start, as a removal of what is gone does
+ * nothing; another account's copy goes when that account loads.
+ */
+export function forgetUnreadKeys(panelWindowId: string): void {
+  const { account, global } = getState();
+  global.remove("ikaQueueNoteMachine");
+  account.remove(`ikaWindowOpen_${panelWindowId}`);
+}
+
+/**
  * Move the old shipment queue into the unified queue.
  *
  * Runs once: afterwards the `queue` array in the legacy key is cleared but the

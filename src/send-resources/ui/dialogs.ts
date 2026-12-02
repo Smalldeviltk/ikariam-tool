@@ -34,6 +34,7 @@ import {
 import type { SlotState } from "../features/build-queue-validation";
 import {
   measuredStats,
+  byFewestHoursLeft,
   planWineRun,
   readWineBoard,
 } from "../features/auto-wine";
@@ -573,7 +574,10 @@ export function renderWinePlanPreview(fromTown: string): void {
     return;
   }
 
-  const rows = plan.allocations
+  // Listed in the order the run ships in, as the queue will hold them; it
+  // listed them in the configured order, which is not the order they sail.
+  const rows = [...plan.allocations]
+    .sort(byFewestHoursLeft)
     .map(
       (allocation) => `<tr>
         <td>${escapeHtml(allocation.townName)}</td>

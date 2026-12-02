@@ -56,7 +56,17 @@ export function logInfo(message: string): void {
     let next = line + (box.textContent ?? "");
     if (next.length > MAX_CHARS) next = next.slice(0, MAX_CHARS);
     box.textContent = next;
-    localStorage.setItem(LOGGER_STORAGE_KEY, next);
+    // A log line must never throw into its caller. With the storage full this
+    // write threw: in the shipment handler right after the submit click (its
+    // "Sent" line), so the runner took the shipment for not sent and sent it
+    // again every second; and on the first line of the runner's own catch,
+    // before it counted the throw. The line is still on screen and in the
+    // console; only the copy that survives a reload is lost.
+    try {
+      localStorage.setItem(LOGGER_STORAGE_KEY, next);
+    } catch (e) {
+      writeToConsole("warn", "[ika] Log line not stored:", e);
+    }
   }
   writeToConsole("log", `[ika] ${line.trimEnd()}`);
 }
