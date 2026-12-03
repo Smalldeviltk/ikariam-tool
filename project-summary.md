@@ -144,15 +144,15 @@ Still open: the town switch that does not land (M-Eretria four times on 30/10; o
 
 - `npm run typecheck` — green on both the base and the full-strict config
 - `npm run test` — **1,291 tests passing in 45 files** (28 added on 01/12 for the gaps the handover listed, plan §2.AT; 68 on 02/12 with the fixes of plan §2.AU to §2.BA; on 03/12 three removed with Build's one-lap Start and one added, plan §2.BB, and fifteen added with plan §2.BC)
-- `npm run build` — two userscripts + the extension; the user's last build is `dist/` of 01/12 (extension 14:15, userscripts 15:08; the same sizes as the 30/11 13:30 build it replaced), after the last source commit, and it holds everything up to §2.AS (grepped userscript / extension: the §2.AS toast 1 / 1, `waitForRequestSlot` 3 / 3; Empire Overview `ikaBoardDataImportedAt` 1 / 1); not compared byte for byte with a fresh build
+- `npm run build` — two userscripts + the extension; the user's last build is `dist/` of 03/12 17:15:37, from commit `ffbec93`: both userscripts are byte-identical to a fresh build of that commit (checked 03/12), so it holds every round up to plan §2.BC; the extension pages carry the §2.BC strings (grepped), not compared byte for byte
 - No `@ts-nocheck`, `@ts-ignore` or `@ts-expect-error` anywhere
 - `src/core/**` and `src/send-resources/**` pass **full strict mode**; `src/empire-overview/**` is held to the base config (see README, "Type strictness")
 - Prettier-clean, except five files that were off its format before the rule was applied and are left alone: `core/ikariam/http.test.ts`, `features/transport-buttons.test.ts`, `town-cache.test.ts`, and the two Vite configs in `build/`
-- `refactor` is the working branch; after `git fetch`, `origin/refactor` = `beb5172` (checked 03/12; everything through plan §2.BA and its write-up is committed and pushed — the user pushed at 02/12 17:45); plans §2.BB and §2.BC are not committed
+- `refactor` is the working branch; after `git fetch`, `origin/refactor` = `ffbec93` (checked 03/12, 17:2x; plans §2.BB and §2.BC are commit `ffbec93`, pushed by the user at 17:17, with the user's `jquery ^4.1.0` change — five Empire Overview startup tests fail at that commit)
 
 ## Remaining work
 
-1. **Try the post-04/10 rounds on the game**, with the 30/11 `dist/` (it holds every round up to §2.AS) installed in place of whatever is in the browser. Each plan section ends with a "what to try" list; `docs/session-handover.md` section G groups them by area. Press Bug Report after any failure and put the file in `sample/`.
+1. **Try the post-04/10 rounds on the game**, with the 03/12 17:15 `dist/` (it holds every round up to plan §2.BC) installed in place of whatever is in the browser. Each plan section ends with a "what to try" list; `docs/session-handover.md` section G groups them by area. Press Bug Report after any failure and put the file in `sample/`.
 2. **Load the Chrome extension once**, with the two userscripts switched off, or each script runs twice.
 3. **Find the cause of the town switch that does not land.** The trace (`ikaTownSwitchTrace`, the last five, in every Bug Report) is what the next report needs to carry.
 4. **Settle `wineSpendings`**: in one town with a Wine Press, at the same moment, Crawl by id `ikariam.model.wineSpendings` and Crawl Research.

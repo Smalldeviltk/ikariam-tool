@@ -4,9 +4,9 @@
 >
 > **01/12 — tài liệu:** `docs/session-handover.md` giờ chỉ ghi **các việc tồn đọng** (tiếng Anh); bản handover đầy đủ tới 29/11 (§0–§43: số đo trên game, quyết định đã chốt, bẫy môi trường, lịch sử từng đợt) giữ nguyên ở `docs/backup/session-handover.md`. **Mọi chỗ ghi "handover §N" trong file này là mục của bản backup đó.** Bốn file tài liệu (file này, handover, `README.md`, `project-summary.md`) gộp dòng: mỗi đoạn / mục danh sách một dòng; việc gộp dòng không đổi nội dung hiển thị (đã so). Các chỗ cập nhật nội dung là những dòng ghi 01/12.
 >
-> **Mới nhất (§2.BC — 03/12; CHƯA commit, cùng §2.BB):** mọi chữ hiển thị gom về `src/core/messages/` (`common.ts`, `send-resources.ts`, `empire-overview.ts` — bảng `en` của board chuyển về đây); log không gom; định dạng số / thời gian tách phần hiển thị khỏi phần đọc chữ của game; tên / mô tả script và extension cũng ở đây (build cần Node `^22.18.0 || >=23.6.0`); chữ của game giữ trong code, có ghi chú. Đợt 3: mọi thông điệp lỗi cũng vào messages (Pirate nhận lỗi mạng theo mã HTTP, không theo chữ); menu đổi theo ngôn ngữ sau khi nạp; board công bố dấu phân cách, Auto Wine đọc theo đó. 1291 → 1306 test (đợt 4: log giữ tiếng Anh, đổi ngôn ngữ áp lại ngay, test quét giao diện). **Từ 13:17 jQuery của test là 4.1.0 (đổi ngoài phiên): 5 test khởi động Empire Overview đỏ.**
+> **Mới nhất (§2.BC — 03/12; lúc viết chưa commit; sau đó cùng §2.BB thành commit `ffbec93` (03/12 17:14), người dùng push 17:17:37):** mọi chữ hiển thị gom về `src/core/messages/` (`common.ts`, `send-resources.ts`, `empire-overview.ts` — bảng `en` của board chuyển về đây); log không gom; định dạng số / thời gian tách phần hiển thị khỏi phần đọc chữ của game; tên / mô tả script và extension cũng ở đây (build cần Node `^22.18.0 || >=23.6.0`); chữ của game giữ trong code, có ghi chú. Đợt 3: mọi thông điệp lỗi cũng vào messages (Pirate nhận lỗi mạng theo mã HTTP, không theo chữ); menu đổi theo ngôn ngữ sau khi nạp; board công bố dấu phân cách, Auto Wine đọc theo đó. 1291 → 1306 test (đợt 4: log giữ tiếng Anh, đổi ngôn ngữ áp lại ngay, test quét giao diện). **Từ 13:17 jQuery của test là 4.1.0 (đổi ngoài phiên): 5 test khởi động Empire Overview đỏ.**
 >
-> **Trước đó (§2.BB — 03/12; CHƯA commit):** nút Transport ghi Start Transport / Stop Transport, nút Build ghi Start Build / Stop Build; bỏ nút Start (một vòng) của Build cùng `oneOffRunTypes`; câu `nothingToBuild`, title nút Import và toast sau Import nói theo tên nút. 1293 → 1291 test (bỏ 3 test của nút Start một vòng, thêm 1).
+> **Trước đó (§2.BB — 03/12; lúc viết chưa commit; sau đó cùng §2.BB thành commit `ffbec93` (03/12 17:14), người dùng push 17:17:37):** nút Transport ghi Start Transport / Stop Transport, nút Build ghi Start Build / Stop Build; bỏ nút Start (một vòng) của Build cùng `oneOffRunTypes`; câu `nothingToBuild`, title nút Import và toast sau Import nói theo tên nút. 1293 → 1291 test (bỏ 3 test của nút Start một vòng, thêm 1).
 >
 > **Trước đó (§2.BA — 02/12; lúc viết chưa commit; sau đó commit `52c188f` (code + test), tài liệu `f392371`, người dùng push 17:29 (kiểm 02/12)):** `vitest.config.ts` cũng đọc được bằng loader native (hết cảnh báo khi chạy test); toast Bug Report cắt dòng lỗi mới nhất theo phần chỗ còn lại nên dưới 15 s cả khi có quick upgrades; `project-summary.md` theo hiện trạng. Commit tới `998410f` **đã push** (người dùng, 17:18). 1290 → 1293 test.
 >
@@ -67,6 +67,8 @@
 > **§2.Y — 17/10, commit `21464dd` (tài liệu `534f066`), đã push; chưa build vào `dist/`, chưa thử trên game):** hai chỉnh sửa người dùng yêu cầu — **Auto Wine gửi cho town còn ít giờ rượu nhất trước** (trước đó theo thứ tự cấu hình), và **hộp thoại Auto Build Settings rộng tối đa 1250px**, cột đầu "List Building" ghim bên trái, các cột town cuộn ngang. 698 → 699 test.
 >
 > Đã xong: Phase 1 · Phase 2 phần panel (2.1–2.5) và phần board (2.6, 2.8) · A, B, C, D, E, H, J, K, S, T · R (mức tối thiểu) · U (thêm cấp > 50 từ s303) · **§2.A cảng biển** · §2.E → §2.W · **§2.X review toàn bộ `src` và sửa (05/10)**. **Người dùng thử trên game 04/10 sáng: "tạm ok"** (§2.Q) — từ §2.R trở đi **chưa thử** như một lượt; riêng nút ▲ (E) người dùng đã bấm thử và báo lỗi, sửa ở §2.V. **Bản extension Chrome chưa từng load được** cho tới §2.W (manifest sai từ đầu) — mọi lần thử trên game tới nay là bản userscript. Còn lại: 2.7 (chỉ làm khi có lỗi cụ thể) · V (◐: khớp game trên 1 account, §2.AP) · phần U còn thiếu số (§2.U phần 4) · R: kênh cập nhật riêng (chờ người dùng). **Không làm lúc này** (người dùng chọn 04/10): F, G, I, M, N, O, Q. **Không làm** (người dùng chọn 25/11, §2.AP): L (tự điền tàu khi tấn công — cần chiến thuật), P (bỏ — game đã có captcha).
+>
+> Git (03/12, 17:2x, đã kiểm): `git fetch` rồi `origin/refactor` = `HEAD` = `ffbec93`, ahead 0 / behind 0 — người dùng push lúc 17:17:37 (reflog: "update by push"). `ffbec93` gồm §2.BB và §2.BC (64 file, +1569/−760), cả thay đổi `jquery ^4.1.0` người dùng làm 13:17 ngoài phiên (`package.json` / `package-lock.json` cũng mang `engines` của §2.BC nên không tách được) — ở commit này 5 test khởi động Empire Overview đỏ. Message commit: dòng đầu không phải gạch đầu dòng (quy tắc commit mới: cả message là danh sách gạch đầu dòng, tối đa 100 từ). Commit còn chuỗi tiếng Việt trong `src/empire-overview/startup.test.ts` (3 test của §2.BC) — trái quy tắc "code bằng tiếng Anh", lỗi của mình, chưa sửa. `dist/` người dùng build lại 03/12 17:15:37 (ngoài phiên): hai userscript giống từng byte bản build từ `ffbec93` trong scratchpad (Send Resources 287.403 byte, Empire Overview 504.247 — lần này không bị định dạng lại); trang extension có chuỗi mới (`Start Transport` 2, `IkariamHttpError` 3, `ikaBoardNumberFormat` 1; Empire Overview `applyLoadedLanguage` 3), `manifest.json` giống bản build trong bản chép. Chưa thử trên game. Không còn gì chưa commit ngoài lần sửa tài liệu này.
 >
 > Git (03/12, đã kiểm): `git fetch` rồi `origin/refactor` = `HEAD` = `beb5172`, ahead 0 / behind 0 — người dùng push `beb5172` lúc 02/12 17:45:46 (reflog: "update by push"). **Chưa commit: §2.BB, §2.BC** (hai lần đổi tên file đã stage; `src/core/messages/empire-overview.ts` chưa track). `dist/`: hai userscript build lại 02/12 18:49:56–58, extension 17:48:17 (ngoài phiên) — có §2.BA (grep `bugReportToast` / `BUG_NEWEST_MIN_CHARS` trong Send Resources userscript / extension: 4 / 4); hai userscript bị prettier định dạng lại sau build (318.052 / 539.461 byte, bản build từ `HEAD` 285.792 / 502.799), chạy prettier lên cả hai thì giống hệt; extension không so từng byte được (thư mục ra cố định vào `dist/`) nhưng build sau `52c188f` và từ đó `src`, `build` không đổi. **Không có §2.BB**.
 >
@@ -3192,7 +3194,7 @@ Người dùng bảo làm năm việc nhỏ còn lại: push 6 commit; sửa c�
 
 ### 2.BB Nút Start Transport / Start Build; bỏ nút Start (một vòng) của Build (03/12/2026)
 
-**CHƯA commit.** `src/send-resources/messages.ts` (nay `src/core/messages/send-resources.ts`, §2.BC), `ui/panel.ts`, `app.ts`, `app.test.ts`, `ui/panel.test.ts` (`git diff --stat -- src`: 5 file, +96/−234), `README.md`, `project-summary.md`, plan và handover. 1293 → 1291 test.
+**Commit:** lúc viết chưa commit; sau đó cùng §2.BB thành commit `ffbec93` (03/12 17:14), người dùng push 17:17:37. Các file: `src/send-resources/messages.ts` (nay `src/core/messages/send-resources.ts`, §2.BC), `ui/panel.ts`, `app.ts`, `app.test.ts`, `ui/panel.test.ts` (`git diff --stat -- src`: 5 file, +96/−234), `README.md`, `project-summary.md`, plan và handover. 1293 → 1291 test.
 
 #### 1. Yêu cầu
 
@@ -3215,11 +3217,11 @@ Người dùng (03/12): trong panel Send Resources, nút "Start Timer" của Tra
 
 - **Mất một chức năng, đúng yêu cầu:** không còn cách chạy một vòng build mà không bật Start Build. Một tab đang dở vòng "một lần" lúc cập nhật: upgrade còn trong queue nằm đó tới lần Start Build sau (`enqueueAutoBuild` xoá rồi xếp lại); khoá `ika_oneOffRunTypes` sót lại không còn ai đọc, mất khi đóng tab.
 - Chưa xem trên màn hình: nhãn dài hơn có làm nút xuống dòng không.
-- Extension không build thử được (thư mục ra cố định vào `dist/`). `dist/` hiện tại (18:49 / 17:48) không có §2.BB. Chưa thử trên game.
+- Extension không build thử được (thư mục ra cố định vào `dist/`). `dist/` hiện tại (18:49 / 17:48) không có §2.BB. Chưa thử trên game. *(Sau đó: có trong `dist/` 03/12 17:15, build từ `ffbec93`.)*
 
 ### 2.BC Gom mọi chữ hiển thị về `src/core/messages/` (03/12/2026)
 
-**CHƯA commit** (cùng §2.BB, người dùng chọn để chung). `git mv` đã **stage** hai lần đổi tên (`src/core/messages.ts` → `src/core/messages/common.ts`, `src/send-resources/messages.ts` → `src/core/messages/send-resources.ts`); file mới `src/core/messages/empire-overview.ts` **chưa track** — commit phải `git add` nó, nếu không `constants.ts` import một file không có trong commit. 1291 → 1295 test.
+**Commit:** lúc viết chưa commit; sau đó cùng §2.BB thành commit `ffbec93` (03/12 17:14), người dùng push 17:17:37 (cùng §2.BB, người dùng chọn để chung). *Lúc viết:* `git mv` đã **stage** hai lần đổi tên (`src/core/messages.ts` → `src/core/messages/common.ts`, `src/send-resources/messages.ts` → `src/core/messages/send-resources.ts`); file mới `src/core/messages/empire-overview.ts` **chưa track** — commit phải `git add` nó, nếu không `constants.ts` import một file không có trong commit. 1291 → 1295 test.
 
 #### 1. Yêu cầu
 
@@ -3248,7 +3250,7 @@ Người dùng (03/12): gom mọi message/component về common để sau này l
 - *(Xong ở phần 4.)* **Auto Wine đọc số do bảng Empire Overview in ra** (`auto-wine.ts:81–105`): dịch dấu nghìn / thập phân của bảng thì đọc sai.
 - **Server không phải tiếng Anh**: chữ của game giữ trong code chỉ khớp server tiếng Anh.
 - *(Đo thêm ở phần 4.)* Giới hạn của lần quét: bộ lọc bỏ đối số `.attr(` / `.replace(` / `.data(` và từ đơn viết thường.
-- *(Đo ở phần 4.)* Chưa build extension; `dist/` 18:49 không có §2.BB, §2.BC; chưa thử trên game.
+- *(Đo ở phần 4.)* Chưa build extension; `dist/` 18:49 không có §2.BB, §2.BC; chưa thử trên game. *(Sau đó: có trong `dist/` 03/12 17:15, build từ `ffbec93`.)*
 
 #### 4. Đợt 3 (03/12, cùng ngày)
 
@@ -3267,7 +3269,7 @@ Sửa thêm: hai comment ghi chú chữ của game (`game-api.ts`, `selectors.ts
 
 **Kiểm cả gói:** `npx vitest run`: 45 file, 1300 pass (1295 + 5; thêm sau: `http.test.ts` — fetch trả 503 thì ném `IkariamHttpError` với `status` 503; trả về `Error` thường → đỏ. Ba chỗ `catch` trong `http.ts` đều `throw e`, nên lỗi tới Pirate nguyên vẹn). `npm run typecheck`: exit 0. `prettier --check src build tools/wine-transport.js package.json`: sạch. Header `==UserScript==` của cả hai userscript vẫn giống từng byte; hai bundle không kéo chữ của nhau (0 / 0).
 
-**Còn lại sau phần 4:** lý do / thông điệp lỗi đã gom cũng vào log và bug report (khi dịch sẽ theo ngôn ngữ); 5 thông điệp lỗi chưa có test; `package-lock.json` chưa có `engines` ở mục gốc (người dùng chọn để npm tự thêm); chỉ chạy thử trên Node 24.22; chữ của game chỉ khớp server tiếng Anh; `dist/` 18:49 không có §2.BB, §2.BC; chưa thử trên game.
+**Còn lại sau phần 4:** lý do / thông điệp lỗi đã gom cũng vào log và bug report (khi dịch sẽ theo ngôn ngữ); 5 thông điệp lỗi chưa có test; `package-lock.json` chưa có `engines` ở mục gốc (người dùng chọn để npm tự thêm); chỉ chạy thử trên Node 24.22; chữ của game chỉ khớp server tiếng Anh; `dist/` 18:49 không có §2.BB, §2.BC; chưa thử trên game. *(Sau đó: có trong `dist/` 03/12 17:15, build từ `ffbec93`.)* *(Và: lần npm 13:17 đã ghi `engines` vào `package-lock.json`.)*
 
 #### 5. Đợt 4 (03/12, chiều)
 
@@ -3290,7 +3292,7 @@ Người dùng chọn: log và bug report giữ tiếng Anh (ghi quy tắc); b�
 
 **Kiểm cả gói:** `npx vitest run`: 45 file, **1301 pass, 5 fail** (5 test khởi động, do jQuery 4). `npm run typecheck`: exit 0. `prettier --check`: sạch. Header hai userscript vẫn giống từng byte; 0 / 0 chuỗi lọt giữa hai bundle.
 
-**Còn lại:** 6 lần làm hỏng của test quét chạy bằng `-t`, trước khi sửa phần đăng ký lại mock; test "follows a change of language" và các test khởi động chưa thấy xanh dưới jQuery 2.2.4 (không có bản 2.2.4 nào trên đĩa ngoài cache npm); test quét chưa phủ dialog Pirate, Bug Report, Import / Export dữ liệu, và chữ không đánh dấu nằm chung text node với chữ đã đánh dấu thì không bắt được; dấu phân cách chỉ có tác dụng nếu hai userscript dùng chung một `window` (chưa quan sát); `dist/` 18:49 không có §2.BB, §2.BC; chưa thử trên game.
+**Còn lại:** 6 lần làm hỏng của test quét chạy bằng `-t`, trước khi sửa phần đăng ký lại mock; test "follows a change of language" và các test khởi động chưa thấy xanh dưới jQuery 2.2.4 (không có bản 2.2.4 nào trên đĩa ngoài cache npm); test quét chưa phủ dialog Pirate, Bug Report, Import / Export dữ liệu, và chữ không đánh dấu nằm chung text node với chữ đã đánh dấu thì không bắt được; dấu phân cách chỉ có tác dụng nếu hai userscript dùng chung một `window` (chưa quan sát); `dist/` 18:49 không có §2.BB, §2.BC; chưa thử trên game. *(Sau đó: có trong `dist/` 03/12 17:15, build từ `ffbec93`.)*
 
 ## 3. Phase 2 — UI
 
@@ -3572,8 +3574,8 @@ Cách đối chiếu đề xuất: với mỗi town, so từng phần game hiể
 ◐ 02/12     §2.AY                  cấu hình Vite đọc được bằng `configLoader: 'native'` (hết cảnh báo khi build) — commit `bb3a902`, đã push (17:18, người dùng); có trong `dist/` 02/12 17:15
 ◐ 02/12     §2.AZ                  `stockTitle`; tiêu đề + dropdown Auto Build Settings; rượu gửi tay (board); CSV cộng rượu trên biển; file Import qua reload; toast; sức chứa tàu theo account; 1290 test — commit `f9e9773` + `39789eb`, đã push (17:18, người dùng); có trong `dist/` 02/12 17:15 (grep); chưa thử trên game
 ◐ 02/12     §2.BA                  `vitest.config.ts` loader native; toast Bug Report vừa trần; tóm tắt; 1293 test — commit `52c188f` + `f392371`, đã push (17:29, người dùng); phần toast **chưa có** trong `dist/` 17:15, có trong `dist/` 18:49 (userscript) / 17:48 (extension)
-◐ 03/12     §2.BB                  nút Start Transport / Start Build; bỏ nút Start một vòng của Build; câu chữ theo tên nút; 1291 test — chưa commit; chưa có trong `dist/`
-◐ 03/12     §2.BC                  mọi chữ hiển thị về `src/core/messages/`; số / thời gian tách hiển thị; tên script và thông điệp lỗi vào messages; dấu phân cách của board; test quét giao diện; 1306 test (5 đỏ do jQuery 4, ngoài phiên) — chưa commit; chưa có trong `dist/`
+◐ 03/12     §2.BB                  nút Start Transport / Start Build; bỏ nút Start một vòng của Build; câu chữ theo tên nút; 1291 test — commit `ffbec93`, đã push (17:17, người dùng); có trong `dist/` 03/12 17:15; chưa thử trên game
+◐ 03/12     §2.BC                  mọi chữ hiển thị về `src/core/messages/`; số / thời gian tách hiển thị; tên script và thông điệp lỗi vào messages; dấu phân cách của board; test quét giao diện; 1306 test (5 đỏ do jQuery 4, ngoài phiên) — commit `ffbec93`, đã push (17:17, người dùng); có trong `dist/` 03/12 17:15; chưa thử trên game
 ◐ 29/11     §2.AS                  Start Timer của Build không bật khi không có gì để xây (trước đó chạy mãi sau shipment của Transport); 1197 test — commit `a796cf0` + `df023e0`, đã push (kiểm 01/12); có trong `dist/` 30/11 13:30; chưa thử trên game
 ⬜ Chờ người dùng thử:     *(01/12: bản cần cài giờ là `dist/` người dùng build lại 01/12 (cùng nội dung với bản 30/11 13:30), có tới §2.AS; danh sách thử theo khu vực ở `docs/session-handover.md` mục G. 25/11: bản cần cài là `dist/` 25/11 17:01, có tới §2.AP; chưa có lượt thử theo danh sách này)* §2.R → §2.AB trên game (cài lại cả hai userscript từ `dist/` build 22/10 — bản 05/10 02:03 không có §2.Y trở đi); riêng E: một lần thành công (ô phải tự chuyển sang đang nâng), một lần bị từ chối, rồi Bug Report (file không còn token); danh sách thử của §2.X ở cuối mục đó
 ⬜ Lượt sau của review:    các mục 💡 trong `sample/review-source/review-src-2026-10-04.md` (22/10: ba mục đã sửa ở §2.Z; còn lại cần số đo hoặc người dùng chọn — handover §7)
