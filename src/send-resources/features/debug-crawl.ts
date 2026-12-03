@@ -33,7 +33,10 @@ import {
   getModel,
   modelCurrentCityId,
   modelOwnCities,
+  modelWineSpendingsKind,
 } from "@core/ikariam/model";
+import { getBugs } from "@core/bug-report";
+import { empireKeyPrefix } from "@core/storage";
 import { DIALOG_ID, SEL } from "@core/ikariam/selectors";
 
 /** What one probe found. */
@@ -59,6 +62,8 @@ export interface ProbeContext {
   requestsRefused: string | null;
   /** Session tokens seen in answers, for the file's redaction. */
   tokens: Set<string>;
+  /** The account, for what the board stored under its name. */
+  accountName: string;
   /**
    * The id of the panel's "Queue held" line. Passed in rather than imported:
    * the panel module imports half the features, and importing it here closed
@@ -87,6 +92,8 @@ interface PageEvent {
   type: "load" | "pagehide";
   at: number;
   url: string;
+  /** On a load: the town the game's model says is open (URLs often carry none). */
+  cityId?: string | null;
   /** On a load: a town switch was sent from the page before it. */
   afterSwitch?: boolean;
 }
@@ -121,10 +128,12 @@ function notePageEvent(event: PageEvent): void {
  * from any other.
  */
 export function recordPageLoad(afterSwitch: boolean): void {
+  const town = modelCurrentCityId();
   notePageEvent({
     type: "load",
     at: Date.now(),
     url: location.href,
+    cityId: town === null ? null : String(town),
     afterSwitch,
   });
   window.addEventListener("pagehide", () =>
@@ -138,6 +147,16 @@ interface PopupWidths {
   at: number;
   viewport: number;
   dialog: number;
+  /** The frame's own classes: whether it is the `.popupMessage` the CSS names. */
+  dialogClass: string;
+  /** How the header is laid out, for why a width rule does or does not take. */
+  header: {
+    position: string;
+    float: string;
+    display: string;
+    width: string;
+    inlineStyle: string | null;
+  } | null;
   /** The frame's own parts (header, content, footer…), by their classes. */
   parts: { className: string; width: number }[];
 }
@@ -151,11 +170,24 @@ export function recordPopupWidths(kind: string, title: string): void {
     width: (part as HTMLElement).offsetWidth,
   }));
   const all = readSession<Record<string, PopupWidths>>(POPUP_WIDTHS_KEY, {});
+  const header = qs<HTMLElement>(`#${DIALOG_ID} > .header`);
+  const headerStyle = header ? getComputedStyle(header) : null;
   all[kind] = {
     title,
     at: Date.now(),
     viewport: window.innerWidth,
     dialog: dialog.offsetWidth,
+    dialogClass: dialog.className,
+    header:
+      header && headerStyle
+        ? {
+            position: headerStyle.position,
+            float: headerStyle.cssFloat,
+            display: headerStyle.display,
+            width: headerStyle.width,
+            inlineStyle: header.getAttribute("style"),
+          }
+        : null,
     parts,
   };
   writeSession(POPUP_WIDTHS_KEY, all);
@@ -229,6 +261,9 @@ function tableCells(html: string): string[][][] {
 }
 
 const NOTES_HTML_CHARS = 1500;
+/** The board's last errors kept in the file, and how much of each message. */
+const BOARD_BUGS_KEPT = 8;
+const BUG_MESSAGE_CHARS = 200;
 
 export const PROBES: readonly Probe[] = [
   {
@@ -243,6 +278,81 @@ export const PROBES: readonly Probe[] = [
       return {
         status: "measured",
         value: towns.map((town) => [String(town.id), town.name]),
+      };
+    },
+  },
+  {
+    id: "board",
+    handover: "B6",
+    question:
+      "The Empire Overview board: what it drew, what it stored for this account, the page's jQuery UI, and its last errors (empty in the extension build, 03/12)",
+    run: (context) => {
+      const count = (selector: string) => qsa(selector).length;
+      let stored: Record<string, unknown> | null = null;
+      try {
+        stored = JSON.parse(
+          localStorage.getItem(
+            empireKeyPrefix(context.accountName) + "cities",
+          ) ?? "null",
+        );
+      } catch {
+        stored = null;
+      }
+      const bugs = getBugs()
+        .filter((bug) => {
+          const latest = bug.contexts[bug.contexts.length - 1] as
+            { build?: { script?: string } } | undefined;
+          return latest?.build?.script === "empire-overview";
+        })
+        .sort((a, b) => b.lastAt - a.lastAt)
+        .slice(0, BOARD_BUGS_KEPT)
+        .map((bug) => ({
+          kind: bug.kind,
+          message: bug.message.slice(0, BUG_MESSAGE_CHARS),
+          count: bug.count,
+          lastAt: new Date(bug.lastAt).toISOString(),
+          where: (bug.contexts[bug.contexts.length - 1] as { where?: unknown })
+            ?.where,
+          stack: bug.stack?.split("\n").slice(0, 4).join("\n"),
+        }));
+      const page = pageWindow as unknown as {
+        jQuery?: { ui?: { version?: string } };
+      };
+      return {
+        status: "measured",
+        value: {
+          drawn: {
+            board: count("#empireBoard"),
+            tabs: count("#empire_Tabs"),
+            resTabTownRows: count("#ResTab > table > tbody > tr"),
+            // Rows can be there with every cell blank: count the figures.
+            stockCellsWithFigures: qsa("#ResTab span.current").filter((cell) =>
+              /\d/.test(cell.textContent ?? ""),
+            ).length,
+            buildTab: count("#BuildTab"),
+            menuEntry: qs(".empire_Menu .namebox")?.textContent?.trim() ?? null,
+          },
+          pageJQueryUi: page.jQuery?.ui?.version ?? null,
+          stored:
+            stored === null
+              ? null
+              : {
+                  towns: Object.keys(stored).length,
+                  // A town is created with every resource `_measured: false`;
+                  // one the game has told the board about has a real one.
+                  townsWithFigures: Object.values(stored).filter((town) =>
+                    Object.values(
+                      (
+                        town as {
+                          _resources?: Record<string, { _measured?: unknown }>;
+                        }
+                      )?._resources ?? {},
+                    ).some((resource) => resource?._measured !== false),
+                  ).length,
+                  ids: Object.keys(stored),
+                },
+          bugs,
+        },
       };
     },
   },
@@ -274,6 +384,8 @@ export const PROBES: readonly Probe[] = [
               }
             ).dataSetForView?.wineSpendings ?? null,
           winePressLevel: level === undefined ? null : Number(level),
+          // How the tool reads the model's figure now (`model.ts`).
+          modelReadAs: modelWineSpendingsKind(),
         },
       };
     },
@@ -415,7 +527,7 @@ export const PROBES: readonly Probe[] = [
       let previousTown: string | null = null;
       events.forEach((event, index) => {
         if (event.type !== "load") return;
-        const town = cityIdInUrl(event.url);
+        const town = event.cityId ?? cityIdInUrl(event.url);
         if (previousTown !== null && town !== null && town !== previousTown)
           townChanges.push(index);
         if (town !== null) previousTown = town;

@@ -479,6 +479,25 @@ describe("what is kept of a town switch that did not land", () => {
       await vi.advanceTimersByTimeAsync(300);
       expect(submitted).toEqual(["78039", "78039"]);
       await expect(going).resolves.toBeUndefined();
+      // The record says who sent it and what became of it.
+      expect(
+        townSwitchTraces().map(({ kind, sentByTool, resend }) => ({
+          kind,
+          sentByTool,
+          resend,
+        })),
+      ).toEqual([
+        {
+          kind: "answered without a reload",
+          sentByTool: true,
+          resend: "resend in 0.3s",
+        },
+        {
+          kind: "resent after an invalid-action refusal",
+          sentByTool: true,
+          resend: undefined,
+        },
+      ]);
     },
   );
 
@@ -501,6 +520,10 @@ describe("what is kept of a town switch that did not land", () => {
     answer({}, refusal, switchRequest(78039, "stale9"));
     await vi.advanceTimersByTimeAsync(300);
     expect(submitted).toEqual(["78039"]);
+    const traces = townSwitchTraces();
+    expect(traces[traces.length - 1].resend).toBe(
+      "not resent: already resent once",
+    );
   });
 
   it("leaves alone a refused switch the tool did not send", async () => {
@@ -512,6 +535,12 @@ describe("what is kept of a town switch that did not land", () => {
     answer({}, refusal, switchRequest(78039, "stale8"));
     await vi.advanceTimersByTimeAsync(300);
     expect(submitted).toEqual([]);
+    expect(townSwitchTraces()).toEqual([
+      expect.objectContaining({
+        sentByTool: false,
+        resend: "not resent: not sent by this tab's tool",
+      }),
+    ]);
   });
 
   it("does not send again a switch refused for another reason", async () => {

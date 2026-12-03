@@ -92,8 +92,11 @@ th { font-weight: bold; }
 #${DIALOG_ID} .popupContent { width: max-content !important; }
 /* The header kept the game's fixed 480px under a wider frame (measured
    03/12, Crawl → Debug: Transport Settings' frame and footer 803px, its
-   header 480px). It follows the frame now, and never goes below 480px. */
-#${DIALOG_ID}.popupMessage > .header { width: auto !important; min-width: 480px; }
+   header 480px). It follows the frame now, and never goes below 480px.
+   A first rule (".popupMessage > .header { width: auto }") changed nothing
+   on the game: no measurement showed the frame carrying ".popupMessage",
+   and "auto" does not stretch a floated or positioned header. */
+#${DIALOG_ID} > .header { width: 100% !important; min-width: 480px; }
 /* One column per town: past 1250px, the table scrolls sideways instead of
    widening the popup. The table
    element is a block (.fullTable) and only the scroll box; its rows lay

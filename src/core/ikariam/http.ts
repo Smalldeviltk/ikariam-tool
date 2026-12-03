@@ -807,6 +807,10 @@ export interface TownSwitchTrace {
   tokens: string;
   /** The tool's own requests just before. */
   toolRequests: string[];
+  /** Whether this tab's tool sent the switch (false: the player, or another tab). */
+  sentByTool?: boolean;
+  /** For a switch refused as an invalid action: what was done about it. */
+  resend?: string;
 }
 
 export function townSwitchTraces(): TownSwitchTrace[] {
@@ -823,6 +827,8 @@ export function recordTownSwitch(details: {
   pageTown: string | null;
   answer: string | null;
   sentToken: string | null;
+  sentByTool?: boolean;
+  resend?: string;
 }): void {
   appendTraceList<TownSwitchTrace>(
     TOWN_SWITCH_TRACE_KEY,
@@ -837,6 +843,10 @@ export function recordTownSwitch(details: {
         `page ${tokenTag(pageModelToken()) ?? "-"}, ` +
         `tool ${tokenTag(latestToken) ?? "-"}`,
       toolRequests: toolRequestTraces().slice(-SWITCH_TRACE_TOOL_REQUESTS),
+      ...(details.sentByTool === undefined
+        ? {}
+        : { sentByTool: details.sentByTool }),
+      ...(details.resend === undefined ? {} : { resend: details.resend }),
     },
     TOWN_SWITCH_TRACE_LIMIT,
   );

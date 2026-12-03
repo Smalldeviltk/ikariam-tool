@@ -184,9 +184,33 @@ export function winePressLevel(): number | null {
 }
 
 /**
+ * Whether `model.wineSpendings` holds the GROSS figure or the NET one.
+ *
+ * Measured 03/12 (Crawl → Debug, a level-40 Wine Press): right after a page
+ * load the model holds the gross draw — 407, the same as the page's
+ * `dataSetForView.wineSpendings`; in another town, after the page had been
+ * open a while, it held 244 — the Town Hall's `headerData` figure, net.
+ * The game's `model.updateGlobalData` rewrites it from each answer's
+ * `headerData`. So: equal to `dataSetForView` is the page-load figure,
+ * gross; different is a rewritten one, net. Without `dataSetForView` the old
+ * reading (gross) is kept. With no Wine Press the two are the same anyway.
+ */
+export function modelWineSpendingsKind(): "gross" | "net" {
+  const spendings = numberOrNull(getModel()?.wineSpendings);
+  const pageLoad = numberOrNull(
+    (pageWindow as { dataSetForView?: { wineSpendings?: unknown } })
+      .dataSetForView?.wineSpendings,
+  );
+  if (spendings === null || pageLoad === null) return "gross";
+  return spendings === pageLoad ? "gross" : "net";
+}
+
+/**
  * Current town's hourly wine consumption, as a positive number.
  *
- * NET of the Wine Press, which is NOT what `model.wineSpendings` reports.
+ * NET of the Wine Press. `model.wineSpendings` is the gross figure right
+ * after a page load and the net one once an answer has rewritten it
+ * (`modelWineSpendingsKind`); only the gross one has the press taken off.
  *
  * This was wrong until it was measured. `wineSpendings` is the tavern's GROSS
  * draw: on the account this was found on it read 933 while the town actually
@@ -204,6 +228,8 @@ export function winePressLevel(): number | null {
 export function modelWineConsumption(): number | null {
   const spendings = numberOrNull(getModel()?.wineSpendings);
   if (spendings === null) return null;
+  // Already net: taking the press off again counted 40% too little (03/12).
+  if (modelWineSpendingsKind() === "net") return Math.abs(spendings);
 
   // Null means the press could not be read, so the net figure cannot be worked
   // out. Recording nothing beats recording a number that is 40% too high.

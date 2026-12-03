@@ -10,6 +10,7 @@ import {
   modelOwnCities,
   modelResource,
   modelWineConsumption,
+  modelWineSpendingsKind,
   modelWineProduction,
   REDUCTION_BUILDING_MAX_PERCENT,
   reductionBuildingPercent,
@@ -187,6 +188,39 @@ describe("the Wine Press", () => {
       expect(modelWineConsumption()).toBeCloseTo(559.8, 5);
     },
   );
+
+  it("takes the press off the page-load figure: the model still equals dataSetForView", () => {
+    document.body.innerHTML = press(40);
+    installModel({ wineSpendings: 407 });
+    (window as any).dataSetForView = { wineSpendings: 407 };
+    try {
+      expect(modelWineSpendingsKind()).toBe("gross");
+      expect(modelWineConsumption()).toBeCloseTo(244.2, 5);
+    } finally {
+      delete (window as any).dataSetForView;
+    }
+  });
+
+  it(
+    "leaves alone a figure the game rewrote from an answer's headerData — " +
+      "it is net, and taking the press off again counted 40% too little (03/12)",
+    () => {
+      document.body.innerHTML = press(40);
+      installModel({ wineSpendings: 244 });
+      (window as any).dataSetForView = { wineSpendings: 407 };
+      try {
+        expect(modelWineSpendingsKind()).toBe("net");
+        expect(modelWineConsumption()).toBe(244);
+      } finally {
+        delete (window as any).dataSetForView;
+      }
+    },
+  );
+
+  it("reads the figure as gross when the page has no dataSetForView", () => {
+    installModel({ wineSpendings: 407 });
+    expect(modelWineSpendingsKind()).toBe("gross");
+  });
 
   it("leaves the figure alone when there is no press", () => {
     document.body.innerHTML = CITY_VIEW;

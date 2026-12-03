@@ -391,23 +391,39 @@ const REFUSED_SWITCH_RESEND_DELAY_MS = 300;
  * Only a switch `gotoTown` sent, to the town the answer names, not yet sent
  * again, and the page still not there; one the player sent by hand is theirs.
  */
-function resendRefusedSwitch(cityId: string): void {
+function resendRefusedSwitch(cityId: string): string {
   const pending = readPendingSwitch();
-  if (!pending || pending.cityId !== cityId || pending.resent) return;
-  if (Date.now() - pending.sentAt >= SWITCH_LANDING_WINDOW_MS) return;
+  if (!pending || pending.cityId !== cityId)
+    return "not resent: not sent by this tab's tool";
+  if (pending.resent) return "not resent: already resent once";
+  if (Date.now() - pending.sentAt >= SWITCH_LANDING_WINDOW_MS)
+    return "not resent: too long after it was sent";
   sessionStorage.setItem(
     PENDING_SWITCH_KEY,
     JSON.stringify({ ...pending, resent: true }),
   );
   window.setTimeout(() => {
     if (getCurrentTownName() === pending.target) return;
-    if (submitChangeCityFormFor(cityId)) {
+    const sent = submitChangeCityFormFor(cityId);
+    if (sent) {
       logInfo(
         `The switch to "${pending.target}" was refused as an invalid ` +
           `action - sent again with the page's new token`,
       );
     }
+    // What became of it: the record of the refusal only says it was planned.
+    recordTownSwitch({
+      kind: sent
+        ? "resent after an invalid-action refusal"
+        : "resend after an invalid-action refusal could not be sent",
+      target: pending.target,
+      pageTown: getCurrentTownName(),
+      answer: null,
+      sentToken: null,
+      sentByTool: true,
+    });
   }, REFUSED_SWITCH_RESEND_DELAY_MS);
+  return `resend in ${REFUSED_SWITCH_RESEND_DELAY_MS / 1000}s`;
 }
 
 /** The game's request that changes town (`action=header&function=…`). */
@@ -455,6 +471,11 @@ export function watchTownSwitchResponses(): void {
         if (!request.includes(CHANGE_CITY_FUNCTION)) return;
         const answer = readSwitchAnswer(request, xhr?.responseText);
         logInfo(`Town switch answered: ${answer.line}`);
+        // Read before a resend changes the pending switch.
+        const sentByTool = readPendingSwitch()?.cityId === answer.askedFor;
+        const resend = answer.refused
+          ? resendRefusedSwitch(answer.askedFor)
+          : undefined;
         // A switch that lands is a reload; anything else leaves the page
         // where it was. Kept apart from the log, which rolls over.
         if (!answer.reloads) {
@@ -464,9 +485,10 @@ export function watchTownSwitchResponses(): void {
             pageTown: getCurrentTownName(),
             answer: answer.line,
             sentToken: answer.sentToken,
+            sentByTool,
+            resend,
           });
         }
-        if (answer.refused) resendRefusedSwitch(answer.askedFor);
       } catch {
         // A diagnostic must never get in the way of the game's own request.
       }

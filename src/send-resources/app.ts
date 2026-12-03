@@ -873,6 +873,7 @@ async function crawlDebug(): Promise<void> {
     requestsRefused: queueBusy ? RESEARCH_CRAWL.queueBusy : null,
     tokens,
     queueHeldLineId: PIRATE_HOLD_ID,
+    accountName: getState().accountName,
   });
   const { accountName } = getState();
   const filename = timestampedFilename(

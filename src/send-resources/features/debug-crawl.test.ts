@@ -25,6 +25,7 @@ function context(overrides: Partial<ProbeContext> = {}): ProbeContext {
     requestsRefused: null,
     tokens: new Set<string>(),
     queueHeldLineId: HOLD_LINE_ID,
+    accountName: "tester",
     ...overrides,
   };
 }
@@ -134,6 +135,8 @@ describe("Crawl → Debug", () => {
         modelWineSpendings: 300,
         dataSetForViewWineSpendings: 180,
         winePressLevel: 12,
+        // 300 against the page load's 180: rewritten by an answer, net.
+        modelReadAs: "net",
       },
     });
     expect(ikariamRequest).toHaveBeenCalledWith(
@@ -280,6 +283,69 @@ describe("Crawl → Debug", () => {
     expect(Object.keys(value)).toEqual(["build", "pageJQuery", "userAgent"]);
   });
 
+  it("reports what the board drew, stored and last failed on, for the extension's empty board", async () => {
+    document.body.innerHTML =
+      `<div id="empireBoard"><div id="empire_Tabs"></div>` +
+      `<div id="ResTab"><table><tbody><tr><td><span class="current">12,345</span></td></tr>` +
+      `<tr><td><span class="current"></span></td></tr></tbody></table></div></div>` +
+      `<li class="empire_Menu"><span class="namebox">Empire Overview</span></li>`;
+    localStorage.setItem(
+      "***tester***cities",
+      JSON.stringify({
+        // Told about by the game, and still at its "unmeasured" start.
+        101: {
+          _resources: { wood: { _current: 500 }, wine: { _measured: false } },
+        },
+        102: { _resources: { wood: { _measured: false } } },
+      }),
+    );
+    const at = Date.parse("2026-12-03T14:00:00Z");
+    const bug = (script: string, message: string, lastAt: number) => ({
+      fingerprint: message,
+      kind: "manual",
+      message,
+      count: 2,
+      firstAt: lastAt,
+      lastAt,
+      contexts: [{ at: lastAt, where: "render", build: { script } }],
+    });
+    localStorage.setItem(
+      "ikaBugReports",
+      JSON.stringify([
+        bug("empire-overview", "older board error", at),
+        bug("send-resources", "not the board's", at + 2),
+        bug("empire-overview", "newer board error", at + 1),
+      ]),
+    );
+    Object.assign(window, { jQuery: { ui: { version: "1.14.2" } } });
+    try {
+      const { probes } = await runDebugProbes(context());
+      const value = (probes.board.result as { value: Record<string, any> })
+        .value;
+      expect(value.drawn).toEqual({
+        board: 1,
+        tabs: 1,
+        resTabTownRows: 2,
+        stockCellsWithFigures: 1,
+        buildTab: 0,
+        menuEntry: "Empire Overview",
+      });
+      expect(value.pageJQueryUi).toBe("1.14.2");
+      expect(value.stored).toEqual({
+        towns: 2,
+        townsWithFigures: 1,
+        ids: ["101", "102"],
+      });
+      expect(value.bugs.map((b: { message: string }) => b.message)).toEqual([
+        "newer board error",
+        "older board error",
+      ]);
+      expect(value.bugs[0].where).toBe("render");
+    } finally {
+      delete (window as { jQuery?: unknown }).jQuery;
+    }
+  });
+
   it("lists this account's towns, id to name, from the game's model", async () => {
     setModel({
       relatedCityData: {
@@ -400,6 +466,50 @@ describe("the recorders Debug reads", () => {
     recordPopupWidths("other", "Crawl");
     const { probes } = await runDebugProbes(context());
     expect(probes.popupWidths.result.status).toBe("notOnThisPage");
+  });
+
+  it("records how the frame and its header are laid out, for why a width rule takes or not", () => {
+    document.body.innerHTML =
+      `<div id="${DIALOG_ID}" class="popupMessage"><div class="hd header draggable" style="width: 480px"></div>` +
+      `<div class="bd popupContent"></div></div>`;
+    recordPopupWidths("transportSettings", "Mass transport resources");
+    const stored = JSON.parse(sessionStorage.getItem(POPUP_WIDTHS_KEY)!);
+    expect(stored.transportSettings.dialogClass).toBe("popupMessage");
+    expect(stored.transportSettings.header).toEqual(
+      expect.objectContaining({ inlineStyle: "width: 480px" }),
+    );
+    expect(Object.keys(stored.transportSettings.header)).toEqual([
+      "position",
+      "float",
+      "display",
+      "width",
+      "inlineStyle",
+    ]);
+  });
+
+  it("notes the town the game's model says is open at each load", () => {
+    setModel({ relatedCityData: { selectedCity: "city_297035" } });
+    recordPageLoad(false);
+    const events = JSON.parse(sessionStorage.getItem(PAGE_LIFECYCLE_KEY)!);
+    expect(events[0].cityId).toBe("297035");
+  });
+
+  it("counts a change of town from the model's town when the address has none", async () => {
+    const page = "https://s1.example/?view=city&oldBackgroundView=city";
+    sessionStorage.setItem(
+      PAGE_LIFECYCLE_KEY,
+      JSON.stringify([
+        { type: "load", at: 1, url: page, cityId: "101", afterSwitch: false },
+        { type: "pagehide", at: 2, url: page },
+        { type: "load", at: 3, url: page, cityId: "102", afterSwitch: false },
+      ]),
+    );
+    const { probes } = await runDebugProbes(context());
+    const value = (
+      probes.pageLifecycle.result as { value: Record<string, unknown> }
+    ).value;
+    expect(value.townChangeReloads).toBe(1);
+    expect(value.townChangeReloadsAfterPagehide).toBe(1);
   });
 
   it("records nothing when no popup is open", () => {

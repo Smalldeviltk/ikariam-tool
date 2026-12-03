@@ -4,9 +4,11 @@
 >
 > **01/12 — tài liệu:** `docs/session-handover.md` giờ chỉ ghi **các việc tồn đọng** (tiếng Anh); bản handover đầy đủ tới 29/11 (§0–§43: số đo trên game, quyết định đã chốt, bẫy môi trường, lịch sử từng đợt) giữ nguyên ở `docs/backup/session-handover.md`. **Mọi chỗ ghi "handover §N" trong file này là mục của bản backup đó.** Bốn file tài liệu (file này, handover, `README.md`, `project-summary.md`) gộp dòng: mỗi đoạn / mục danh sách một dòng; việc gộp dòng không đổi nội dung hiển thị (đã so). Các chỗ cập nhật nội dung là những dòng ghi 01/12.
 >
-> **Mới nhất (§2.BE — 03/12; CHƯA commit, cùng §2.BD):** ba file Crawl → Debug từ game trả lời B1 (game có lúc đổi town tại chỗ; bản ghi "answered without a reload" là báo động giả), B2 (model gộp, `headerData` ròng), B3, B4 (header 480 dưới khung 803), B6 (jQuery của game 4.0.0), B8 (`pagehide` có chạy), B9 (chung `window`) và vài mục F; sửa header popup, ghép Finances theo tên, phép đo danh sách town, tóm tắt B8, bỏ trường `GM_info`. 1327 → 1330 test.
+> **Mới nhất (§2.BF — 03/12; CHƯA commit):** Debug lần 2, có bản extension: extension nạp được nhưng board trên Chrome không hiện thông tin (chưa rõ nguyên nhân; thêm phép đo `board`); **kết luận B2 của §2.BE sai** — model gộp lúc nạp trang, ròng sau khi game ghi đè, nay đọc theo `dataSetForView`; luật header popup thứ hai; B8 lấy town từ model; bản ghi đổi town có ai gửi và có gửi lại không. 1330 → 1337 test.
 >
-> **Trước đó (§2.BD — 03/12; CHƯA commit):** jQuery 4 — `debug.ts` dùng `.last()`, `game-api.ts` dùng `.first()` (dưới jQuery 4 — bản của game, mà extension dùng — `:last` sẽ không chèn mục menu của board; suy luận, chưa quan sát); **Crawl → Debug**: một file gồm mọi phép đo handover còn chờ từ game (B1–B6, B8, B9 và vài mục F), phép nào không đo được ở trang đang mở thì ghi việc cần mở; bộ ghi vòng đời trang và độ rộng popup chạy từ lúc khởi động. Người dùng trả lời các câu hỏi còn mở (xem §2.BD phần 1). 1306 → 1327 test, tất cả xanh.
+> **Trước đó (§2.BE — 03/12; lúc viết chưa commit; sau đó cùng §2.BD thành commit `e8e885e`, đã push 03/12):** ba file Crawl → Debug từ game trả lời B1 (game có lúc đổi town tại chỗ; bản ghi "answered without a reload" là báo động giả), B2 (model gộp, `headerData` ròng), B3, B4 (header 480 dưới khung 803), B6 (jQuery của game 4.0.0), B8 (`pagehide` có chạy), B9 (chung `window`) và vài mục F; sửa header popup, ghép Finances theo tên, phép đo danh sách town, tóm tắt B8, bỏ trường `GM_info`. 1327 → 1330 test.
+>
+> **Trước đó (§2.BD — 03/12; lúc viết chưa commit; sau đó commit `e8e885e`, đã push):** jQuery 4 — `debug.ts` dùng `.last()`, `game-api.ts` dùng `.first()` (dưới jQuery 4 — bản của game, mà extension dùng — `:last` sẽ không chèn mục menu của board; suy luận, chưa quan sát); **Crawl → Debug**: một file gồm mọi phép đo handover còn chờ từ game (B1–B6, B8, B9 và vài mục F), phép nào không đo được ở trang đang mở thì ghi việc cần mở; bộ ghi vòng đời trang và độ rộng popup chạy từ lúc khởi động. Người dùng trả lời các câu hỏi còn mở (xem §2.BD phần 1). 1306 → 1327 test, tất cả xanh.
 >
 > **Trước đó (§2.BC — 03/12; lúc viết chưa commit; sau đó cùng §2.BB thành commit `ffbec93` (03/12 17:14), người dùng push 17:17:37):** mọi chữ hiển thị gom về `src/core/messages/` (`common.ts`, `send-resources.ts`, `empire-overview.ts` — bảng `en` của board chuyển về đây); log không gom; định dạng số / thời gian tách phần hiển thị khỏi phần đọc chữ của game; tên / mô tả script và extension cũng ở đây (build cần Node `^22.18.0 || >=23.6.0`); chữ của game giữ trong code, có ghi chú. Đợt 3: mọi thông điệp lỗi cũng vào messages (Pirate nhận lỗi mạng theo mã HTTP, không theo chữ); menu đổi theo ngôn ngữ sau khi nạp; board công bố dấu phân cách, Auto Wine đọc theo đó. 1291 → 1306 test (đợt 4: log giữ tiếng Anh, đổi ngôn ngữ áp lại ngay, test quét giao diện). **Từ 13:17 jQuery của test là 4.1.0 (đổi ngoài phiên): 5 test khởi động Empire Overview đỏ.**
 >
@@ -3370,6 +3372,43 @@ Làm hỏng có chủ đích ở phần này (mỗi lần 1 file test): 6 / 6 đ
 - **B7**, bản extension (B6, B9) chưa đo. `dist/` 18:07 có §2.BD, **không có §2.BE** (grep userscript Send Resources: `townChangeReloads` 0, `dataSetForViewWineSpendings` 0, luật header 0): lần Debug tới cần build lại, nếu không file sẽ thiếu `townList`, `dataSetForViewWineSpendings` và phần đếm mới của B8.
 - **B2, cách đo cho đúng:** `dataSetForView` là dữ liệu lúc nạp trang; game có lúc đổi town tại chỗ (B1) nên sau một lần đổi như vậy nó có thể là số của town khác. Mở W-Athens, nhấn **F5** (tải lại hẳn) rồi Debug; trong file, `cityId` của lần `load` cuối trong `pageLifecycle.events` phải bằng `modelWineSpendings.cityId`.
 
+### 2.BF Số đo Debug lần 2 (có bản extension); sửa B2, B4, B8, B1; board trống trên Chrome (03/12/2026)
+
+**CHƯA commit.** 10 file (`git diff --stat`: +330/−10). 1330 → 1337 test, tất cả xanh.
+
+#### 1. Số đo
+
+Ba file Debug, build có §2.BE (có `townList`, `dataSetForViewWineSpendings`), từ máy Windows: `…-14-55-52.json`, `…-14-56-20.json` (userscript, Edge 158, W-Athens) và `…-14-58-44.json` (**extension**, Chrome 158, M-Corinth). Dữ liệu thật — không chép vào test.
+
+| Hàng | Đo được | Kết luận |
+| ---- | ------- | -------- |
+| B2 | W-Athens (press 40): model 407, `dataSetForView` 407, Town Hall 244. M-Corinth (press 40, trang nạp 38 s trước): model **244**, `dataSetForView` 407, Town Hall 244 | **Sửa kết luận §2.BE** (lỗi của mình: kết luận từ hai mẫu): `model.wineSpendings` là số gộp ngay sau khi nạp trang, rồi bị `model.updateGlobalData` của game ghi đè bằng `headerData` (ròng) — suy luận từ hai mẫu, code của tool không ghi vào đó (grep). `dataSetForView` luôn gộp, nên board không thể "luôn coi là ròng" |
+| B6 | `packaging: "extension"`, Chrome 158; board trên trang và công bố dấu phân cách | **Extension nạp được**, hai bundle chạy, board qua hết `empire.Init` (dấu phân cách chỉ công bố ở cuối Init). Nhưng người dùng báo: **board trên Chrome không hiện thông tin** dù đổi town hay Scan |
+| B9 | `shared: true` ở cả hai bản | Chung `window` cả trong extension |
+| B8 | `pagehide` trước mọi lần tải lại thấy được (3 + 3, cộng 1 hôm trước); một lần đổi 297034 → 297035 đếm đúng | Có chạy. URL ở W-Athens không có `cityId` → không biết town có đổi |
+| B4 | Sau luật §2.BE: header Transport vẫn **480** dưới khung 803 | Luật đầu không có tác dụng (phần 2) |
+| B1 | 14:57:55: đổi tới 297035, trang vẫn ở M-Rhodes, `provideFeedback` type 11 ("Caution: The last action was invalid…"); token gửi `#nbxlao` = token 4 request Town Hall của tool vừa được trả lại; trang tải lại hai lần, 14:58:06 đã ở 297035 | Lần đầu thấy một lần đổi **không tới nơi** thật. Bản ghi không nói ai gửi, có gửi lại không |
+
+#### 2. Đã làm (người dùng: "sửa hết")
+
+| Việc | Làm gì | Đã kiểm |
+| ---- | ------ | ------- |
+| B2 | `model.ts`: `modelWineSpendingsKind()` — model bằng `dataSetForView.wineSpendings` là số lúc nạp (gộp), khác là đã bị ghi đè (ròng), không có `dataSetForView` thì giữ cách đọc cũ (gộp). `modelWineConsumption` chỉ trừ Wine Press khỏi số gộp (Auto Wine, bộ nhớ đệm town, ô sản lượng của board dùng hàm này). Phép đo B2 thêm `modelReadAs`. Người dùng không chọn giữa ba cách đã đề xuất — mình chọn cách (a) | `model.test.ts` +3 (bằng → 244,2; khác → 244; không có → gộp); bỏ nhánh ròng / luôn gộp → đỏ. Số bộ nhớ đệm đã lưu khi còn trừ hai lần sẽ được ghi lại ở lần đọc sau |
+| B4 | Luật mới `#ikaMationTransporterDialog > .header { width: 100% !important; min-width: 480px; }` (không cần `.popupMessage`; `100%` giãn được cả header float / định vị). Bộ ghi độ rộng thêm class của khung, `position` / `float` / `display` / `width` tính toán và `style` inline của header | `panel.test.ts`, `debug-crawl.test.ts`; đặt lại luật cũ → đỏ. **Chưa đo trên game** |
+| B8 | Mỗi lần nạp lưu thêm id town của model; phần đếm đổi town dùng id đó khi URL không có `cityId` | test (lưu id; đếm theo id của model); bỏ từng phần → đỏ |
+| B1 | Điều tra `resendRefusedSwitch`: chỉ gửi lại một lần, khi tab này có lệnh đổi do tool gửi cho đúng town đó — không thấy lỗi logic; thiếu là dữ liệu. Bản ghi đổi town thêm `sentByTool` và `resend` (vd. "resend in 0.3s", "not resent: not sent by this tab's tool"); sau khi gửi lại ghi thêm một bản ghi "resent after an invalid-action refusal" | `navigation.test.ts` (3 test có sẵn được thêm kiểm tra); bỏ `sentByTool` / bỏ bản ghi sau khi gửi lại → đỏ |
+| Board trống trên Chrome | **Chưa sửa — chưa biết nguyên nhân.** Từ code: đường dữ liệu tới board giống hệt giữa hai bản (`ajaxSuccess` của jQuery trang và sự kiện `ika:ajaxResponse`); không thấy board dùng hàm jQuery 4 nào chưa được bù (đã liệt kê các hàm jQuery 4.1.0 bỏ). Khác biệt còn lại: jQuery UI của game (1.14.2 lần đo trước) — test giả lập jQuery UI bằng hàm rỗng, nên chưa test nào chạy jQuery UI thật; và Chrome có `localStorage` riêng, board bắt đầu trống. Thêm phép đo `board` vào Debug: những gì board vẽ (số hàng bảng tài nguyên, số ô tồn kho có số, tab, mục menu), jQuery UI của trang, số town board đã lưu cho account và số town trong đó có số đo thật (`_measured` khác `false`), và 8 lỗi gần nhất do board ghi (`ikaBugReports`, build `empire-overview` — đúng tên board tự ghi, `diagnostics.ts:81`). Một file phân biệt được: chưa lưu gì / lưu mà không vẽ / đã vẽ | `debug-crawl.test.ts` (lọc lỗi theo script; bỏ lọc → đỏ) |
+
+Làm hỏng có chủ đích (mỗi lần 1 file test): 8 / 8 đỏ. **Kiểm cả gói:** `npx vitest run`: 46 file, 1337 pass; typecheck exit 0; prettier sạch; header hai userscript giống từng byte.
+
+#### 3. Còn lại
+
+- **Board trống trên Chrome:** cần từ Chrome (bản extension, Tampermonkey tắt): bấm **Bug Report** (lỗi của board nằm chung `ikaBugReports`), và một **Debug** sau khi build lại (phép đo `board`).
+- Các sửa B2, B4, B8, B1 chưa đo trên game; cần build lại rồi Debug.
+- B1, đề xuất cũ chưa trả lời: không ghi "answered without a reload" như một sự cố khi trang đã ở đúng town đích.
+- **Board đọc `wineSpendings` (`city.ts:176`):** đã có số đo cho đường 1 (`updateGlobalData`: `headerData` luôn ròng); đường 2 (`updateBackgroundData`) ghép `dataSetForView` (gộp, có thể của town khác sau một lần đổi tại chỗ). `updateCityDataFromAjax` không biết đường nào gọi → cần một cờ từ mỗi nơi gọi. Chưa làm; hỏi người dùng.
+- B5, B7 chưa đo.
+
 ## 3. Phase 2 — UI
 
 ### Quyết định thiết kế: **không** gộp panel vào board
@@ -3652,8 +3691,9 @@ Cách đối chiếu đề xuất: với mỗi town, so từng phần game hiể
 ◐ 02/12     §2.BA                  `vitest.config.ts` loader native; toast Bug Report vừa trần; tóm tắt; 1293 test — commit `52c188f` + `f392371`, đã push (17:29, người dùng); phần toast **chưa có** trong `dist/` 17:15, có trong `dist/` 18:49 (userscript) / 17:48 (extension)
 ◐ 03/12     §2.BB                  nút Start Transport / Start Build; bỏ nút Start một vòng của Build; câu chữ theo tên nút; 1291 test — commit `ffbec93`, đã push (17:17, người dùng); có trong `dist/` 03/12 17:15; chưa thử trên game
 ◐ 03/12     §2.BC                  mọi chữ hiển thị về `src/core/messages/`; số / thời gian tách hiển thị; tên script và thông điệp lỗi vào messages; dấu phân cách của board; test quét giao diện; 1306 test (5 đỏ do jQuery 4, ngoài phiên) — commit `ffbec93`, đã push (17:17, người dùng); có trong `dist/` 03/12 17:15; chưa thử trên game
-◐ 03/12     §2.BD                  jQuery 4: `.last()` / `.first()`; Crawl → Debug (12 phép đo, 2 bộ ghi); 1327 test — chưa commit; có trong `dist/` 03/12 18:07 (người dùng build)
-◐ 03/12     §2.BE                  số đo Debug trên game (B1–B9, F); header popup theo khung; Finances theo tên; phép đo danh sách town; 1330 test — chưa commit; chưa có trong `dist/`
+◐ 03/12     §2.BD                  jQuery 4: `.last()` / `.first()`; Crawl → Debug (12 phép đo, 2 bộ ghi); 1327 test — commit `e8e885e`, đã push; có trong `dist/` 03/12 18:07 (người dùng build)
+◐ 03/12     §2.BE                  số đo Debug trên game (B1–B9, F); header popup theo khung; Finances theo tên; phép đo danh sách town; 1330 test — commit `e8e885e`, đã push
+◐ 03/12     §2.BF                  Debug lần 2 (extension); sửa B2 (gộp / ròng), header popup, B8, bản ghi đổi town; phép đo `board`; 1337 test — chưa commit; board trống trên Chrome chưa sửa
 ◐ 29/11     §2.AS                  Start Timer của Build không bật khi không có gì để xây (trước đó chạy mãi sau shipment của Transport); 1197 test — commit `a796cf0` + `df023e0`, đã push (kiểm 01/12); có trong `dist/` 30/11 13:30; chưa thử trên game
 ⬜ Chờ người dùng thử:     *(01/12: bản cần cài giờ là `dist/` người dùng build lại 01/12 (cùng nội dung với bản 30/11 13:30), có tới §2.AS; danh sách thử theo khu vực ở `docs/session-handover.md` mục G. 25/11: bản cần cài là `dist/` 25/11 17:01, có tới §2.AP; chưa có lượt thử theo danh sách này)* §2.R → §2.AB trên game (cài lại cả hai userscript từ `dist/` build 22/10 — bản 05/10 02:03 không có §2.Y trở đi); riêng E: một lần thành công (ô phải tự chuyển sang đang nâng), một lần bị từ chối, rồi Bug Report (file không còn token); danh sách thử của §2.X ở cuối mục đó
 ⬜ Lượt sau của review:    các mục 💡 trong `sample/review-source/review-src-2026-10-04.md` (22/10: ba mục đã sửa ở §2.Z; còn lại cần số đo hoặc người dùng chọn — handover §7)

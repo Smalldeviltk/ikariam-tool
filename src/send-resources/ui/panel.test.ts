@@ -373,7 +373,7 @@ describe("the queue group", () => {
     expect(css).not.toMatch(/#ikaMationTransporterDialog \.popupMessage/);
     // Its header follows a frame wider than the game's 480px.
     expect(css).toMatch(
-      /#ikaMationTransporterDialog\.popupMessage > \.header \{ width: auto !important; min-width: 480px; \}/,
+      /#ikaMationTransporterDialog > \.header \{ width: 100% !important; min-width: 480px; \}/,
     );
   });
 
