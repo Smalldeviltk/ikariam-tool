@@ -383,6 +383,34 @@ describe("Empire Overview startup", () => {
   });
 
   it(
+    "REGRESSION: restores the open tab through the `active` option - the " +
+      "game's jQuery UI 1.14 has no `select` method, the call threw in the " +
+      "board's modelAvailable subscriber and the extension's board drew no figure",
+    async () => {
+      // jQuery UI 1.14's answer to a method it does not have.
+      const calls: unknown[][] = [];
+      (globalThis as any).jQuery.fn.tabs = function (...args: unknown[]) {
+        calls.push(args);
+        if (args[0] === "select")
+          throw new Error("no such method 'select' for tabs widget instance");
+        return this;
+      };
+      await boot();
+
+      const { getBugs } = await import("@core/bug-report");
+      expect(
+        getBugs().filter((bug) => bug.message.includes("no such method")),
+      ).toEqual([]);
+      expect(
+        calls.some(
+          (args) =>
+            args[0] === "option" && args[1] === "active" && args.length === 3,
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it(
     "offers no Website or Report Bug button - both did nothing, Website " +
       "still pointing at the original's greasyfork page",
     async () => {

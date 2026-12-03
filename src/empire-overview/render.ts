@@ -2195,7 +2195,12 @@ export const render: any = {
   RestoreDisplayOptions: function () {
     render.mainContentBox.css("left", database.settings.window.left);
     render.mainContentBox.css("top", database.settings.window.top);
-    this.$tabs.tabs("select", database.settings.window.activeTab);
+    // The `active` option, not the original's `select` method: jQuery UI
+    // removed `select` in 1.10, and the extension runs on the game's own
+    // jQuery UI (1.14.2). There it threw here, in the board's `modelAvailable`
+    // subscriber, and nothing after it drew a figure — the board stayed empty
+    // on Chrome (Bug Report, 03/12). The userscript's 1.9.2 has both.
+    this.$tabs.tabs("option", "active", database.settings.window.activeTab);
     if (
       !(
         (ikariam.viewIsWorld && database.settings.hideOnWorldView.value) ||

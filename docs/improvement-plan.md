@@ -4,7 +4,9 @@
 >
 > **01/12 — tài liệu:** `docs/session-handover.md` giờ chỉ ghi **các việc tồn đọng** (tiếng Anh); bản handover đầy đủ tới 29/11 (§0–§43: số đo trên game, quyết định đã chốt, bẫy môi trường, lịch sử từng đợt) giữ nguyên ở `docs/backup/session-handover.md`. **Mọi chỗ ghi "handover §N" trong file này là mục của bản backup đó.** Bốn file tài liệu (file này, handover, `README.md`, `project-summary.md`) gộp dòng: mỗi đoạn / mục danh sách một dòng; việc gộp dòng không đổi nội dung hiển thị (đã so). Các chỗ cập nhật nội dung là những dòng ghi 01/12.
 >
-> **Mới nhất (§2.BF — 03/12; CHƯA commit):** Debug lần 2, có bản extension: extension nạp được nhưng board trên Chrome không hiện thông tin (chưa rõ nguyên nhân; thêm phép đo `board`); **kết luận B2 của §2.BE sai** — model gộp lúc nạp trang, ròng sau khi game ghi đè, nay đọc theo `dataSetForView`; luật header popup thứ hai; B8 lấy town từ model; bản ghi đổi town có ai gửi và có gửi lại không. 1330 → 1337 test.
+> **Mới nhất (§2.BG — 03/12; CHƯA commit):** board trống trên Chrome — nguyên nhân là `tabs("select")`, bị jQuery UI bỏ từ 1.10 (extension chạy UI 1.14.2 của game); nay dùng `tabs("option", "active")`. Header popup đo được đã giãn theo khung (803). 1337 → 1338 test.
+>
+> **Trước đó (§2.BF — 03/12; lúc viết chưa commit; sau đó commit `23e1090`, đã push):** Debug lần 2, có bản extension: extension nạp được nhưng board trên Chrome không hiện thông tin (chưa rõ nguyên nhân; thêm phép đo `board`); **kết luận B2 của §2.BE sai** — model gộp lúc nạp trang, ròng sau khi game ghi đè, nay đọc theo `dataSetForView`; luật header popup thứ hai; B8 lấy town từ model; bản ghi đổi town có ai gửi và có gửi lại không. 1330 → 1337 test.
 >
 > **Trước đó (§2.BE — 03/12; lúc viết chưa commit; sau đó cùng §2.BD thành commit `e8e885e`, đã push 03/12):** ba file Crawl → Debug từ game trả lời B1 (game có lúc đổi town tại chỗ; bản ghi "answered without a reload" là báo động giả), B2 (model gộp, `headerData` ròng), B3, B4 (header 480 dưới khung 803), B6 (jQuery của game 4.0.0), B8 (`pagehide` có chạy), B9 (chung `window`) và vài mục F; sửa header popup, ghép Finances theo tên, phép đo danh sách town, tóm tắt B8, bỏ trường `GM_info`. 1327 → 1330 test.
 >
@@ -3409,6 +3411,39 @@ Làm hỏng có chủ đích (mỗi lần 1 file test): 8 / 8 đỏ. **Kiểm c�
 - **Board đọc `wineSpendings` (`city.ts:176`):** đã có số đo cho đường 1 (`updateGlobalData`: `headerData` luôn ròng); đường 2 (`updateBackgroundData`) ghép `dataSetForView` (gộp, có thể của town khác sau một lần đổi tại chỗ). `updateCityDataFromAjax` không biết đường nào gọi → cần một cờ từ mỗi nơi gọi. Chưa làm; hỏi người dùng.
 - B5, B7 chưa đo.
 
+### 2.BG Board trống trên Chrome: `tabs("select")`; số đo Debug lần 3 (03/12/2026)
+
+**CHƯA commit.** `src/empire-overview/render.ts`, `startup.test.ts`, tài liệu. 1337 → 1338 test.
+
+#### 1. Số đo
+
+Từ máy Windows: Debug `…-16-00-56.json` và Bug Report `…-16-00-29.json` (**extension**, Chrome 158, W-Athens), Debug `…-16-01-56.json` (userscript, Edge 158), và các dòng Console của Chrome. Dữ liệu thật — không chép vào test.
+
+| Việc | Đo được | Kết luận |
+| ---- | ------- | -------- |
+| Board trống trên Chrome | Phép đo `board`: 9 hàng, **0 ô tồn kho có số**; đã lưu 9 town, **9 có số đo thật**; jQuery UI 1.14.2. Bug Report: `no such method 'select' for tabs widget instance`, 5 lần, tại `RestoreDisplayOptions` (`render.ts`), trong subscriber `modelAvailable` | **Nguyên nhân tìm được:** lưu đủ mà không vẽ. `tabs("select", …)` bị jQuery UI bỏ từ 1.10; userscript `@require` UI 1.9.2 nên vẫn chạy, extension dùng UI 1.14.2 của game nên ném lỗi giữa subscriber, phần vẽ sau đó không chạy |
+| B4 | Edge, sau luật thứ hai: Transport — khung 803, **header 803** (`float: left`, `position: static`, không có style inline), khung có class `popupMessage`; Auto Build, Pirate: 480 / 480 | **Đã sửa, đo được.** Header float giải thích vì sao `width: auto` không giãn |
+| B2 | W-Athens (cả hai bản): model 407 = `dataSetForView` 407 → `modelReadAs: "gross"`; Town Hall 244 | Đúng với cách đọc mới; chưa có mẫu `"net"` sau khi sửa |
+| B8 | Mỗi lần nạp có `cityId` từ model (297034); `pagehide` trước mọi lần tải lại | Bộ ghi id town từ model chạy trên game |
+| B1 | Log Bug Report: 21:57:54 đổi tới 297034 bằng token `#nbxlao` → tải lại (`custom reload`); 21:57:55 đổi tới 297035 bằng **chính token đó** → bị từ chối (type 11); 21:58:04 đổi lại bằng token mới `#n2u21b` → tải lại. Không có dòng "Switch to … sent through" của tool | Lần đổi bị từ chối là lần thứ hai gửi trước khi trang kịp tải lại, dùng lại token đã tiêu; có vẻ do người chơi (không có dòng gửi của tool). Không phải lỗi của tool |
+| Lỗi khác | `infoBox is not defined` (18 lần, từ thuộc tính `onmouseover` inline); các "Script error." (lỗi chéo nguồn, không có chi tiết); Console: thông báo cookie, "Permissions policy violation: unload", cảnh báo iframe sandbox | `infoBox` không có trong code của tool (grep: 0) — thuộc trang game. Các dòng Console là của trang game |
+
+#### 2. Đã làm
+
+| Việc | Làm gì | Đã kiểm |
+| ---- | ------ | ------- |
+| Board trống | `RestoreDisplayOptions`: `tabs("option", "active", …)` thay `tabs("select", …)` — có ở cả UI 1.9.2 và 1.14. Giá trị lưu (`activeTab`) vốn đọc bằng `tabs("option", "active")`, nên cùng kiểu | `startup.test.ts` +1: jQuery UI giả lập ném lỗi như 1.14 khi gọi `select` → không có lỗi nào, có lời gọi `option active`; đặt lại `select` → đỏ. grep `tabs("select"` trong `src`: 0. **Chưa thử trên game** |
+
+**Thiếu test:** jQuery UI trong test chỉ là hàm rỗng (trừ test trên); các lời gọi `button({ icons })` (8 chỗ) chưa kiểm với UI 1.14 — tuỳ chọn lạ thì không ném lỗi, có thể chỉ mất icon.
+
+**Kiểm cả gói:** `npx vitest run`: 46 file, 1338 pass; typecheck exit 0; prettier sạch.
+
+#### 3. Còn lại
+
+- Build lại bản extension, Reload trong `chrome://extensions`, rồi xem board có số; Debug để thấy `stockCellsWithFigures` > 0.
+- Board đọc `wineSpendings` theo đường `headerData` (§2.BF phần 3) — chưa trả lời. Đề xuất B1 "landed without a reload" — chưa trả lời. `boxHtml` của notepad — chưa trả lời.
+- B5, B7 chưa đo.
+
 ## 3. Phase 2 — UI
 
 ### Quyết định thiết kế: **không** gộp panel vào board
@@ -3693,7 +3728,8 @@ Cách đối chiếu đề xuất: với mỗi town, so từng phần game hiể
 ◐ 03/12     §2.BC                  mọi chữ hiển thị về `src/core/messages/`; số / thời gian tách hiển thị; tên script và thông điệp lỗi vào messages; dấu phân cách của board; test quét giao diện; 1306 test (5 đỏ do jQuery 4, ngoài phiên) — commit `ffbec93`, đã push (17:17, người dùng); có trong `dist/` 03/12 17:15; chưa thử trên game
 ◐ 03/12     §2.BD                  jQuery 4: `.last()` / `.first()`; Crawl → Debug (12 phép đo, 2 bộ ghi); 1327 test — commit `e8e885e`, đã push; có trong `dist/` 03/12 18:07 (người dùng build)
 ◐ 03/12     §2.BE                  số đo Debug trên game (B1–B9, F); header popup theo khung; Finances theo tên; phép đo danh sách town; 1330 test — commit `e8e885e`, đã push
-◐ 03/12     §2.BF                  Debug lần 2 (extension); sửa B2 (gộp / ròng), header popup, B8, bản ghi đổi town; phép đo `board`; 1337 test — chưa commit; board trống trên Chrome chưa sửa
+◐ 03/12     §2.BF                  Debug lần 2 (extension); sửa B2 (gộp / ròng), header popup, B8, bản ghi đổi town; phép đo `board`; 1337 test — commit `23e1090`, đã push
+◐ 03/12     §2.BG                  board trống trên Chrome: `tabs("select")` → `tabs("option", "active")`; header popup đo được 803; 1338 test — chưa commit; chưa thử trên game
 ◐ 29/11     §2.AS                  Start Timer của Build không bật khi không có gì để xây (trước đó chạy mãi sau shipment của Transport); 1197 test — commit `a796cf0` + `df023e0`, đã push (kiểm 01/12); có trong `dist/` 30/11 13:30; chưa thử trên game
 ⬜ Chờ người dùng thử:     *(01/12: bản cần cài giờ là `dist/` người dùng build lại 01/12 (cùng nội dung với bản 30/11 13:30), có tới §2.AS; danh sách thử theo khu vực ở `docs/session-handover.md` mục G. 25/11: bản cần cài là `dist/` 25/11 17:01, có tới §2.AP; chưa có lượt thử theo danh sách này)* §2.R → §2.AB trên game (cài lại cả hai userscript từ `dist/` build 22/10 — bản 05/10 02:03 không có §2.Y trở đi); riêng E: một lần thành công (ô phải tự chuyển sang đang nâng), một lần bị từ chối, rồi Bug Report (file không còn token); danh sách thử của §2.X ở cuối mục đó
 ⬜ Lượt sau của review:    các mục 💡 trong `sample/review-source/review-src-2026-10-04.md` (22/10: ba mục đã sửa ở §2.Z; còn lại cần số đo hoặc người dùng chọn — handover §7)
