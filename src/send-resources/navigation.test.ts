@@ -417,6 +417,43 @@ describe("what is kept of a town switch that did not land", () => {
     },
   );
 
+  it("keeps nothing for a switch that landed in place - answered without a reload, the page already in the town asked for", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const answer = await installWatcher();
+    document.body.innerHTML = `<div id="js_cityBread">C-Thebes</div>`;
+    Object.assign(window, {
+      ikariam: {
+        model: {
+          relatedCityData: { city_78039: { id: 78039, name: "C-Thebes" } },
+        },
+      },
+    });
+    try {
+      answer(
+        {},
+        {
+          responseText: JSON.stringify([
+            ["updateGlobalData", {}],
+            ["changeView", ["city", ""]],
+          ]),
+        },
+        switchRequest(78039, "token1"),
+      );
+      expect(townSwitchTraces()).toEqual([]);
+
+      // Still kept when the page stayed in another town.
+      document.getElementById("js_cityBread")!.textContent = "W-Athens";
+      answer(
+        {},
+        { responseText: JSON.stringify([["updateGlobalData", {}]]) },
+        switchRequest(78039, "token2"),
+      );
+      expect(townSwitchTraces()).toHaveLength(1);
+    } finally {
+      delete (window as { ikariam?: unknown }).ikariam;
+    }
+  });
+
   it("keeps nothing for a switch answered with a reload", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const answer = await installWatcher();

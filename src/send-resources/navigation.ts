@@ -476,9 +476,15 @@ export function watchTownSwitchResponses(): void {
         const resend = answer.refused
           ? resendRefusedSwitch(answer.askedFor)
           : undefined;
-        // A switch that lands is a reload; anything else leaves the page
-        // where it was. Kept apart from the log, which rolls over.
-        if (!answer.reloads) {
+        // A switch that lands is a reload, or — measured 03/12 — an answer
+        // that changes the view in place; the records then showed the page
+        // already in the target town. Only one that left the page elsewhere
+        // (or was refused) is kept, apart from the log, which rolls over.
+        const landedInPlace =
+          !answer.reloads &&
+          !answer.refused &&
+          modelCityName(answer.askedFor) === getCurrentTownName();
+        if (!answer.reloads && !landedInPlace) {
           recordTownSwitch({
             kind: "answered without a reload",
             target: `city id ${answer.askedFor}`,

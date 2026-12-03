@@ -410,6 +410,28 @@ describe("Empire Overview startup", () => {
     },
   );
 
+  it("says a town's wineSpendings is net when it comes from headerData, and nothing for the page load's data", async () => {
+    await boot();
+    const { events } = await import("./events");
+    const sources: unknown[] = [];
+    const seen = (_id: unknown, _data: unknown, source: unknown) =>
+      sources.push(source);
+    events("updateCityData").sub(seen);
+    events("ajaxResponse").pub([
+      [
+        "updateGlobalData",
+        {
+          backgroundData: { id: 297034 },
+          headerData: { wineSpendings: 244, currentResources: {} },
+        },
+      ],
+    ]);
+    events("ajaxResponse").pub([["updateBackgroundData", { id: 297034 }]]);
+    events("updateCityData").unsub(seen);
+
+    expect(sources).toEqual([{ wineSpendingsNet: true }, undefined]);
+  });
+
   it(
     "offers no Website or Report Bug button - both did nothing, Website " +
       "still pointing at the original's greasyfork page",

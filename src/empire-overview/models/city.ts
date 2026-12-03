@@ -158,7 +158,7 @@ export function City(id) {
       }
     }
   },
-  updateCityDataFromAjax: function (id, cityData) {
+  updateCityDataFromAjax: function (id, cityData, source?) {
     var resourcesChanged = false;
     var changes: any = {};
     if (id == this.getId) {
@@ -173,7 +173,14 @@ export function City(id) {
         const tavernData = Constant.BuildingData[Constant.Buildings.TAVERN];
         const servedTable =
           ikariam.Server() == "s202" ? tavernData.wineUse2 : tavernData.wineUse;
-        if ($.inArray(cityData.wineSpendings, servedTable) > -1) {
+        // A figure its publisher knows to be net (`headerData`'s) is taken
+        // as it is: the guess below read a net 150 or 300, both in the
+        // tavern's table, as gross and took the press off again. Without
+        // that word (the page load's `dataSetForView`, not measured for
+        // every case) the guess stays.
+        if (source?.wineSpendingsNet) {
+          wineConsumption = cityData.wineSpendings;
+        } else if ($.inArray(cityData.wineSpendings, servedTable) > -1) {
           baseWineConsumption = cityData.wineSpendings;
           wineConsumption =
             (baseWineConsumption * (100 - winePressSavingPercent(this))) / 100;

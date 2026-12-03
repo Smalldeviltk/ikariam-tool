@@ -218,7 +218,11 @@ describe("Crawl → Debug", () => {
     ).value;
     expect(value.entries).toEqual(["updateGlobalData", "changeView"]);
     expect(value.notesTextLength).toBe("Q1a100000|".length);
-    expect(String(value.boxHtml)).toContain('<textarea id="js_notesMessages">');
+    expect(String(value.boxHtml)).toContain(
+      '<textarea id="js_notesMessages">[text left out]</textarea>',
+    );
+    // The player's notepad stays out of the file; its length is above.
+    expect(String(value.boxHtml)).not.toContain("Q1a100000|");
   });
 
   it("notes the session token an answer carries, for the file's redaction", async () => {

@@ -625,10 +625,17 @@ export const PROBES: readonly Probe[] = [
             Array.isArray(entry) ? String(entry[0]) : typeof entry,
           ),
           notesTextLength: findNotesText(entries)?.length ?? null,
+          // The box's text left out (the player's notepad): only its length,
+          // above. The markup around it is what the probe is for.
           boxHtml:
             html === null
               ? null
-              : html.slice(Math.max(0, box - 300), box + NOTES_HTML_CHARS),
+              : html
+                  .slice(Math.max(0, box - 300), box + NOTES_HTML_CHARS)
+                  .replace(
+                    /(<textarea[^>]*>)[\s\S]*?(<\/textarea>)/i,
+                    "$1[text left out]$2",
+                  ),
         },
       };
     },

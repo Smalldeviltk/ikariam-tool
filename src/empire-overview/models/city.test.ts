@@ -106,6 +106,31 @@ describe("a town's figures from the game's data", () => {
   });
 
   it(
+    "takes a figure its publisher says is net as it is, even one in the " +
+      "tavern's table - headerData's 300 had the press taken off again",
+    () => {
+      const city = townWith([
+        { building: "tavern", level: 40 },
+        { building: "vineyard", level: 40 },
+      ]);
+      expect(
+        Constant.BuildingData[Constant.Buildings.TAVERN].wineUse,
+      ).toContain(300);
+      city.updateCityDataFromAjax(CITY_ID, cityData({ wineSpendings: 300 }), {
+        wineSpendingsNet: true,
+      });
+      expect(city.getResource(Constant.Resources.WINE).getConsumption).toBe(
+        300,
+      );
+      // Without the word, the old guess: in the table, so gross.
+      city.updateCityDataFromAjax(CITY_ID, cityData({ wineSpendings: 300 }));
+      expect(city.getResource(Constant.Resources.WINE).getConsumption).toBe(
+        (300 * 60) / 100,
+      );
+    },
+  );
+
+  it(
     "REGRESSION: on s202 knows a tavern's serving from that server's own " +
       "table — only the first was searched, so the Wine Press's saving was " +
       "not taken off",

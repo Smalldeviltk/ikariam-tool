@@ -570,9 +570,17 @@ export const ikariam: any = {
                   entry[1].backgroundData,
                   entry[1].headerData,
                 );
+                // Its `wineSpendings` is `headerData`'s: net of the Wine
+                // Press (measured 03/12, Crawl → Debug — 244 against the page
+                // load's gross 407, level-40 press). Said so, rather than
+                // left to the guess by the tavern's table.
                 events("updateCityData").pub(
                   this.CurrentCityId,
                   $.extend({}, cityData),
+                  {
+                    wineSpendingsNet:
+                      entry[1].headerData?.wineSpendings !== undefined,
+                  },
                 );
                 events("updateBuildingData").pub(
                   this.CurrentCityId,
