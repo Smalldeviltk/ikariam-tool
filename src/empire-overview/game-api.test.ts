@@ -391,6 +391,46 @@ describe("the Finances view", () => {
   );
 });
 
+describe("the Finances view: each row to its town", () => {
+  it("goes by the town named in the row's first cell, not by the row's place", async () => {
+    const { database } = await import("./database");
+    const town = (id: number, name: string) => ({
+      getId: id,
+      getName: name,
+      updateIncome: vi.fn(() => false),
+      updateExpenses: vi.fn(() => false),
+    });
+    const athens = town(101, "A-Town");
+    const corinth = town(102, "B-Town");
+    database.cities = { 101: athens, 102: corinth } as never;
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div id="finances"><table class="table01"><tbody>` +
+        `<tr><th></th><th>Income</th><th>Scientists</th><th>Result</th></tr>` +
+        // Listed the other way round from the board.
+        `<tr><td>B-Town</td><td>820</td><td>-310</td><td>510</td></tr>` +
+        `<tr><td> A-Town </td><td>1500</td><td>-420</td><td>1080</td></tr>` +
+        `<tr><td>Increased Gold Receipts</td><td>0</td><td></td><td></td></tr>` +
+        `<tr><td></td><td>2320</td><td>-730</td><td>1590</td></tr>` +
+        `</tbody></table>` +
+        `<table><tbody>` +
+        `<tr class="bottomLine"><td></td><td>100</td></tr>`.repeat(4) +
+        `</tbody></table></div>`,
+    );
+
+    ikariam.parseFinances(
+      document.querySelectorAll("#finances table.table01 tr"),
+    );
+
+    expect(athens.updateIncome).toHaveBeenCalledWith(1500);
+    expect(athens.updateExpenses).toHaveBeenCalledWith(-420);
+    expect(corinth.updateIncome).toHaveBeenCalledWith(820);
+    expect(corinth.updateExpenses).toHaveBeenCalledWith(-310);
+    expect(athens.updateIncome).toHaveBeenCalledTimes(1);
+    expect(corinth.updateIncome).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("the cultural goods view", () => {
   it(
     "REGRESSION: passes over a town the board does not have — it threw, " +

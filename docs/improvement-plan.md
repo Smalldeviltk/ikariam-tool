@@ -4,7 +4,11 @@
 >
 > **01/12 — tài liệu:** `docs/session-handover.md` giờ chỉ ghi **các việc tồn đọng** (tiếng Anh); bản handover đầy đủ tới 29/11 (§0–§43: số đo trên game, quyết định đã chốt, bẫy môi trường, lịch sử từng đợt) giữ nguyên ở `docs/backup/session-handover.md`. **Mọi chỗ ghi "handover §N" trong file này là mục của bản backup đó.** Bốn file tài liệu (file này, handover, `README.md`, `project-summary.md`) gộp dòng: mỗi đoạn / mục danh sách một dòng; việc gộp dòng không đổi nội dung hiển thị (đã so). Các chỗ cập nhật nội dung là những dòng ghi 01/12.
 >
-> **Mới nhất (§2.BC — 03/12; lúc viết chưa commit; sau đó cùng §2.BB thành commit `ffbec93` (03/12 17:14), người dùng push 17:17:37):** mọi chữ hiển thị gom về `src/core/messages/` (`common.ts`, `send-resources.ts`, `empire-overview.ts` — bảng `en` của board chuyển về đây); log không gom; định dạng số / thời gian tách phần hiển thị khỏi phần đọc chữ của game; tên / mô tả script và extension cũng ở đây (build cần Node `^22.18.0 || >=23.6.0`); chữ của game giữ trong code, có ghi chú. Đợt 3: mọi thông điệp lỗi cũng vào messages (Pirate nhận lỗi mạng theo mã HTTP, không theo chữ); menu đổi theo ngôn ngữ sau khi nạp; board công bố dấu phân cách, Auto Wine đọc theo đó. 1291 → 1306 test (đợt 4: log giữ tiếng Anh, đổi ngôn ngữ áp lại ngay, test quét giao diện). **Từ 13:17 jQuery của test là 4.1.0 (đổi ngoài phiên): 5 test khởi động Empire Overview đỏ.**
+> **Mới nhất (§2.BE — 03/12; CHƯA commit, cùng §2.BD):** ba file Crawl → Debug từ game trả lời B1 (game có lúc đổi town tại chỗ; bản ghi "answered without a reload" là báo động giả), B2 (model gộp, `headerData` ròng), B3, B4 (header 480 dưới khung 803), B6 (jQuery của game 4.0.0), B8 (`pagehide` có chạy), B9 (chung `window`) và vài mục F; sửa header popup, ghép Finances theo tên, phép đo danh sách town, tóm tắt B8, bỏ trường `GM_info`. 1327 → 1330 test.
+>
+> **Trước đó (§2.BD — 03/12; CHƯA commit):** jQuery 4 — `debug.ts` dùng `.last()`, `game-api.ts` dùng `.first()` (dưới jQuery 4 — bản của game, mà extension dùng — `:last` sẽ không chèn mục menu của board; suy luận, chưa quan sát); **Crawl → Debug**: một file gồm mọi phép đo handover còn chờ từ game (B1–B6, B8, B9 và vài mục F), phép nào không đo được ở trang đang mở thì ghi việc cần mở; bộ ghi vòng đời trang và độ rộng popup chạy từ lúc khởi động. Người dùng trả lời các câu hỏi còn mở (xem §2.BD phần 1). 1306 → 1327 test, tất cả xanh.
+>
+> **Trước đó (§2.BC — 03/12; lúc viết chưa commit; sau đó cùng §2.BB thành commit `ffbec93` (03/12 17:14), người dùng push 17:17:37):** mọi chữ hiển thị gom về `src/core/messages/` (`common.ts`, `send-resources.ts`, `empire-overview.ts` — bảng `en` của board chuyển về đây); log không gom; định dạng số / thời gian tách phần hiển thị khỏi phần đọc chữ của game; tên / mô tả script và extension cũng ở đây (build cần Node `^22.18.0 || >=23.6.0`); chữ của game giữ trong code, có ghi chú. Đợt 3: mọi thông điệp lỗi cũng vào messages (Pirate nhận lỗi mạng theo mã HTTP, không theo chữ); menu đổi theo ngôn ngữ sau khi nạp; board công bố dấu phân cách, Auto Wine đọc theo đó. 1291 → 1306 test (đợt 4: log giữ tiếng Anh, đổi ngôn ngữ áp lại ngay, test quét giao diện). **Từ 13:17 jQuery của test là 4.1.0 (đổi ngoài phiên): 5 test khởi động Empire Overview đỏ.**
 >
 > **Trước đó (§2.BB — 03/12; lúc viết chưa commit; sau đó cùng §2.BB thành commit `ffbec93` (03/12 17:14), người dùng push 17:17:37):** nút Transport ghi Start Transport / Stop Transport, nút Build ghi Start Build / Stop Build; bỏ nút Start (một vòng) của Build cùng `oneOffRunTypes`; câu `nothingToBuild`, title nút Import và toast sau Import nói theo tên nút. 1293 → 1291 test (bỏ 3 test của nút Start một vòng, thêm 1).
 >
@@ -67,6 +71,8 @@
 > **§2.Y — 17/10, commit `21464dd` (tài liệu `534f066`), đã push; chưa build vào `dist/`, chưa thử trên game):** hai chỉnh sửa người dùng yêu cầu — **Auto Wine gửi cho town còn ít giờ rượu nhất trước** (trước đó theo thứ tự cấu hình), và **hộp thoại Auto Build Settings rộng tối đa 1250px**, cột đầu "List Building" ghim bên trái, các cột town cuộn ngang. 698 → 699 test.
 >
 > Đã xong: Phase 1 · Phase 2 phần panel (2.1–2.5) và phần board (2.6, 2.8) · A, B, C, D, E, H, J, K, S, T · R (mức tối thiểu) · U (thêm cấp > 50 từ s303) · **§2.A cảng biển** · §2.E → §2.W · **§2.X review toàn bộ `src` và sửa (05/10)**. **Người dùng thử trên game 04/10 sáng: "tạm ok"** (§2.Q) — từ §2.R trở đi **chưa thử** như một lượt; riêng nút ▲ (E) người dùng đã bấm thử và báo lỗi, sửa ở §2.V. **Bản extension Chrome chưa từng load được** cho tới §2.W (manifest sai từ đầu) — mọi lần thử trên game tới nay là bản userscript. Còn lại: 2.7 (chỉ làm khi có lỗi cụ thể) · V (◐: khớp game trên 1 account, §2.AP) · phần U còn thiếu số (§2.U phần 4) · R: kênh cập nhật riêng (chờ người dùng). **Không làm lúc này** (người dùng chọn 04/10): F, G, I, M, N, O, Q. **Không làm** (người dùng chọn 25/11, §2.AP): L (tự điền tàu khi tấn công — cần chiến thuật), P (bỏ — game đã có captcha).
+>
+> Git (03/12, tối, đã kiểm): `git fetch` rồi `origin/refactor` = `HEAD` = `3d43b4d` ("chore: upd docs" — phần tài liệu của lần cập nhật trước), ahead 0 / behind 0 — người dùng commit và push lúc 17:34:51 (reflog). `dist/` người dùng build lại 03/12 17:34: hai userscript giống từng byte bản build từ `ffbec93` (từ `ffbec93` tới `3d43b4d` không đổi gì trong `src`, `build`, `package.json`). **Chưa commit: §2.BD, §2.BE.**
 >
 > Git (03/12, 17:2x, đã kiểm): `git fetch` rồi `origin/refactor` = `HEAD` = `ffbec93`, ahead 0 / behind 0 — người dùng push lúc 17:17:37 (reflog: "update by push"). `ffbec93` gồm §2.BB và §2.BC (64 file, +1569/−760), cả thay đổi `jquery ^4.1.0` người dùng làm 13:17 ngoài phiên (`package.json` / `package-lock.json` cũng mang `engines` của §2.BC nên không tách được) — ở commit này 5 test khởi động Empire Overview đỏ. Message commit: dòng đầu không phải gạch đầu dòng (quy tắc commit mới: cả message là danh sách gạch đầu dòng, tối đa 100 từ). Commit còn chuỗi tiếng Việt trong `src/empire-overview/startup.test.ts` (3 test của §2.BC) — trái quy tắc "code bằng tiếng Anh", lỗi của mình, chưa sửa. `dist/` người dùng build lại 03/12 17:15:37 (ngoài phiên): hai userscript giống từng byte bản build từ `ffbec93` trong scratchpad (Send Resources 287.403 byte, Empire Overview 504.247 — lần này không bị định dạng lại); trang extension có chuỗi mới (`Start Transport` 2, `IkariamHttpError` 3, `ikaBoardNumberFormat` 1; Empire Overview `applyLoadedLanguage` 3), `manifest.json` giống bản build trong bản chép. Chưa thử trên game. Không còn gì chưa commit ngoài lần sửa tài liệu này.
 >
@@ -3294,6 +3300,76 @@ Người dùng chọn: log và bug report giữ tiếng Anh (ghi quy tắc); b�
 
 **Còn lại:** 6 lần làm hỏng của test quét chạy bằng `-t`, trước khi sửa phần đăng ký lại mock; test "follows a change of language" và các test khởi động chưa thấy xanh dưới jQuery 2.2.4 (không có bản 2.2.4 nào trên đĩa ngoài cache npm); test quét chưa phủ dialog Pirate, Bug Report, Import / Export dữ liệu, và chữ không đánh dấu nằm chung text node với chữ đã đánh dấu thì không bắt được; dấu phân cách chỉ có tác dụng nếu hai userscript dùng chung một `window` (chưa quan sát); `dist/` 18:49 không có §2.BB, §2.BC; chưa thử trên game. *(Sau đó: có trong `dist/` 03/12 17:15, build từ `ffbec93`.)*
 
+### 2.BD jQuery 4: `.last()` / `.first()`; Crawl → Debug (03/12/2026)
+
+**CHƯA commit.** 7 file sửa (`git diff --stat`: +249/−9) và 2 file mới người dùng đồng ý tạo: `src/send-resources/features/debug-crawl.ts`, `debug-crawl.test.ts`. 1306 → 1327 test, **tất cả xanh** (jQuery của test vẫn là 4.1.0).
+
+#### 1. Yêu cầu
+
+Người dùng (03/12, trả lời các câu hỏi còn mở): (1) sửa phần jQuery — hiểu là giữ 4.1.0 và sửa code; (2) chuỗi tiếng Việt trong `startup.test.ts` là nội dung thử đa ngôn ngữ, giữ; (3) giữ phần tài liệu đã tự sửa và cập nhật tới mới nhất; (4) giữ `IkariamHttpError`; (5) bỏ qua message sai định dạng của `ffbec93`; (6) URL cập nhật để sau; `dist/` bị định dạng lại là do người dùng tự chạy prettier. Thêm: **Crawl có option Debug, mọi điểm cần đo trên game đưa vào đó**. Người dùng chọn đủ 4 nhóm phép đo (đọc ngay; chỉ đúng trang; cần request; ghi sẵn từ lúc khởi động), cho gửi request như Research, code ở file mới.
+
+#### 2. Đã làm
+
+| Việc | Làm gì | Đã kiểm |
+| ---- | ------ | ------- |
+| jQuery 4 | `debug.ts`: `$(".menu_slots > .expandable").last()` thay `:last`; `game-api.ts`: 4 chỗ `.children(":first")` → `.children().first()`. Đây cũng là **lỗi sản phẩm của extension (suy luận, chưa quan sát)**: extension chạy bằng jQuery của game (4.0.0 lần đo gần nhất), nơi `:last` sẽ không chọn được gì nên mục menu của board sẽ không hiện — extension chưa từng được xác nhận nạp (B6) | `npx vitest run`: 1306 pass dưới jQuery 4.1.0 (trước: 5 test khởi động đỏ); đặt `:last` lại → 5 đỏ. Bốn chỗ `:first` (toast sau khi đọc Palace, Finances, Research Advisor, Premium) không test nào chạm tới |
+| Crawl → Debug | `features/debug-crawl.ts`: danh sách `PROBES` `{ id, handover, question, run }`, mỗi phép đo trả `measured` / `notOnThisPage` (kèm việc cần mở) / `refused` (queue bận, không gửi request) / `failed`; một phép đo ném lỗi không dừng các phép khác. 12 phép đo: B1 `townSwitches`; B2 `modelWineSpendings` (model + cấp Wine Press trên city view) và `townHallWineSpendings` (request, cùng lúc); B3 `financesTable` (request, từng ô); B4 `popupWidths`; B5 `trainingCounts`; B6 `packaging` (build, Tampermonkey hay không, jQuery của trang); B8 `pageLifecycle`; B9 `sharedWindow`; F `queueHeldLine`, `buildingTitles`, `notepadResponse` (request). Không có B7 (fetch Research Advisor chính là điều đang lo). `app.ts`: `CRAWLS.debug` lưu qua `saveCrawlFile` (che token), từ chối gửi request khi runner chạy / bận / Pirate đang capture như Research; toast `DEBUG_CRAWL.saved`. Nhãn trong `CRAWL_DIALOG.kinds.debug` | `debug-crawl.test.ts` 17 test (mọi trạng thái, mọi phép đo; request mock, fixture tự dựng); `app.test.ts` +2 (file đủ phép đo, không token, toast; Transport đang chạy → 3 phép đo request `refused`). Làm hỏng: bỏ từ chối request (app / probe), đọc sai cấp Wine Press, không xét pagehide, `shared` luôn true, bỏ try/catch → đỏ hết |
+| Bộ ghi | `recordPageLoad(townSwitchPending())` gọi ở `start()` trước khi bất cứ gì xử lý lệnh đổi town của trang trước; ghi load / `pagehide` vào `sessionStorage` `ikaPageLifecycle` (30 mục). `openPopup` nhận thêm loại dialog (`transportSettings`, `autoBuildSettings`, `pirateSettings`) và gọi `recordPopupWidths(loại, tiêu đề)` ngay sau `createPopup` — khung co theo nội dung bằng CSS (`styles.ts`, `width: max-content`), không có code đổi cỡ sau đó: độ rộng khung, từng phần và viewport vào `ikaPopupWidths`. Crawl và hộp chọn nguồn không ghi (Crawl luôn mở khi bấm Debug); phép đo B4 báo riêng ba dialog, dialog chưa mở ghi "not opened in this tab", không dialog nào thì `notOnThisPage`. `navigation.ts` thêm `townSwitchPending()`. sessionStorage không thuộc phân loại của `data-transfer.ts` | `app.test.ts` +2 (mở Transport Settings → ghi dưới `transportSettings`, tiêu đề "Mass transport resources"; chỉ mở Crawl → B4 `notOnThisPage`; khởi động khi còn lệnh đổi town → `load`, `afterSwitch: true`); bỏ từng lời gọi → đỏ |
+
+**Lỗi của mình trong đợt này (đã sửa):** `debug-crawl.ts` import `ui/panel` để lấy id dòng "Queue held" → vòng import qua `dialogs.ts`, 2 test của Crawl Page / Bug Report đỏ; nay `app.ts` truyền id qua context. Lại dùng `.at()` (không có trong `lib`) — lần thứ hai. Đoán sai tiêu đề dialog Transport. Test "Queue held" ban đầu giả định happy-dom ẩn `[hidden]` (nó không làm) — nay thử bằng một luật CSS đè lên.
+
+**Thiếu test (sản phẩm đúng):** truyền danh sách token cho `saveCrawlFile` là phòng thủ dư — `crawlFileText` đã che token mới nhất của trang, và phép đo duy nhất chép HTML (notepad) chỉ mang token đó; bỏ việc truyền → không test nào đỏ.
+
+**Kiểm cả gói:** `npx vitest run`: 46 file, 1327 pass. `npm run typecheck`: exit 0. `prettier --check src build …`: sạch. Header hai userscript giống từng byte; bundle Empire Overview không còn `expandable:last`; 0 / 0 chuỗi lọt giữa hai bundle.
+
+#### 3. Còn lại
+
+- Chưa chạy Debug trên game; các phép đo chỉ có ý nghĩa khi có file từ game. Cách đo B4: mở lần lượt Transport, Auto Build, Pirate Settings rồi Crawl → Debug; B5: đứng ở barracks / shipyard đang huấn luyện; B2, F `buildingTitles`: city view của town có Wine Press; B6: chạy từ bản extension; B8: đổi town vài lần rồi Debug trong cùng tab.
+- B6 (extension nạp được) và B7 vẫn cần người dùng tự nhìn; các giả định khác của mục F (làm tròn thời gian, Escape…) không đo được bằng crawl.
+- `dist/` 17:34 không có §2.BD. *(Sau đó: người dùng build lại 18:07, có §2.BD — ba file Debug của §2.BE chạy từ bản đó.)*
+
+### 2.BE Kết quả Crawl → Debug trên game; sửa theo số đo (03/12/2026)
+
+**CHƯA commit** (cùng §2.BD). 1327 → 1330 test, tất cả xanh.
+
+#### 1. Số đo
+
+Ba file Debug của người dùng (`sample/ikariam-crawl-debug-Smalldevil-2026-12-03-11-08-15.json`, `…-11-13-44.json`, `…-11-13-55.json`; Edge, Tampermonkey, bản userscript 21.0.0) và một Crawl JS (`…-crawl-js-…-11-14-05.json`: bảng id → tên của 9 town, 297034 W-Athens … 297042 M-Eretria). File trong `sample/` là dữ liệu thật — không chép vào test.
+
+| Hàng handover | Đo được | Kết luận |
+| ------------- | ------- | -------- |
+| B1 | 5 bản ghi "answered without a reload"; ở 4 bản thuộc Smalldevil, town trên trang lúc nhận câu trả lời **là town đích** (297035 M-Corinth, 297036 M-Aegina, 297038 C-Thebes, 297039 S-Sparta). Bản thứ 5 (297348 S-Clone1) là town bị chiếm tạm của account khác, đã giải phóng — người dùng: bỏ qua | Game có lúc **đổi town tại chỗ** (ajax, `changeView` / `closeView`, không `custom reload`). `gotoTown` đã xử lý: chờ tên town trên trang bằng town đích rồi xoá lệnh chờ (`navigation.ts`). Bản ghi loại này được ghi cho mọi câu trả lời không tải lại, kể cả khi đã tới nơi → **báo động giả** trong Bug Report. Loại "reloaded into another town" (triệu chứng thật) không có trong dữ liệu |
+| B2 | W-Athens: model 407, `headerData` 244, Wine Press 40 (407 × 60% = 244,2). S-Sparta (không Wine Press): 483 / 483 | `model.wineSpendings` là số **gộp**, `headerData` là số **ròng** — `modelWineConsumption` (trừ Wine Press khỏi số của model) đúng |
+| B3 | Bảng Finances: mỗi hàng ghi tên town ở ô đầu; thứ tự W-Athens … M-Eretria = id tăng dần; mỗi ô hai số ("6,171 6,171.00") | Cách ghép theo vị trí đúng trên account này (board cũng duyệt theo id tăng dần); nay ghép theo tên (phần 2) |
+| B4 | Viewport 1912. Transport: khung 803, header **480**, nội dung 801, footer 803. Auto Build: 480 / 480 / 320 / 480. Pirate: 480 / 480 / 436 / 480 | Lo ngại §38 đúng: header giữ 480 dưới khung rộng; không tràn màn hình. Đã sửa (phần 2) |
+| B5 | ["802","300","50"], ["200","47","120","100","100"] | Chưa kết luận: chưa có số ≥ 1000 |
+| B6 | `packaging: "userscript"`; jQuery của trang **4.0.0**; `typeof GM_info` false (Send Resources chạy `@grant none`) | jQuery 4 của game xác nhận (lý do của `.last()` ở §2.BD); trường `GM_info` vô nghĩa — đã bỏ |
+| B8 | Một lần người chơi đổi town có tải lại (W-Athens → S-Sparta, 11:12:41Z): `pagehide` trước lần nạp mới 376 ms | `pagehide` **có chạy** trước lần tải lại vì đổi town (một lần đo). Phần tóm tắt cũ chỉ đếm lệnh đổi do tool gửi → nay đếm cả (phần 2) |
+| B9 | Board trên trang, Send Resources đọc được dấu board công bố | Hai userscript **dùng chung** `window` (bản userscript, Edge + Tampermonkey); bản extension chưa đo |
+| F | "Queue held" ẩn → `display: none`; notepad: ô nằm trong entry **`addWindow`**, `textarea#js_notesMessages.notesTextBox`, có `#chars_notes` (giới hạn ký tự không thấy); title công trình dùng `` ` `` ("Forester`s House", "Architect`s Office", "Carpenter`s Workshop") như bảng tên của board; ô đang nâng cấp có class `building constructionSite animated` — **không có loại công trình** — nhưng title vẫn là "Optician (49)" | CSS game không đè `hidden`; thân câu trả lời notepad đã có; Gods' Shrine chưa so (town không có) |
+
+#### 2. Đã làm (người dùng chọn)
+
+| Việc | Làm gì | Đã kiểm |
+| ---- | ------ | ------- |
+| B4 | `styles.ts`: `#ikaMationTransporterDialog.popupMessage > .header { width: auto !important; min-width: 480px; }` — header theo khung, không nhỏ hơn 480 | `panel.test.ts` (luật có trong stylesheet); bỏ luật → đỏ. Độ rộng thật trên game chưa đo lại |
+| B6 | Bỏ trường `tampermonkey` khỏi phép đo `packaging` (`build.packaging` là thông tin đúng) | `debug-crawl.test.ts`; bundle Send Resources: `GM_info` 0 |
+| B8 | Phép đo `pageLifecycle` thêm `townChangeReloads` / `townChangeReloadsAfterPagehide`: mọi lần nạp vào town khác lần nạp trước (`cityId` trên URL), ai đổi cũng tính | test: chuỗi sự kiện có một lần đổi có `pagehide`, một lần không, một lần nạp lại cùng town → 2 / 1; đếm mọi lần nạp → đỏ |
+| Danh sách town | Phép đo mới `townList` (B1, B3): id → tên các town của account, từ `relatedCityData` (`modelOwnCities`) | test (town của người khác bị loại); id dạng số → đỏ |
+| B3 | `parseFinances` nhận các hàng `table.table01 tr`, ghép mỗi hàng với town có tên ở ô đầu (bỏ hàng không khớp: tiêu đề, tổng); bỏ `.slice(2)` và biến `updateTime` không dùng | `game-api.test.ts` +1: bảng liệt kê ngược thứ tự board → đúng town; lấy town đầu cho mọi hàng / không `trim` tên → đỏ |
+| B2 | **Chưa sửa board.** `updateCityDataFromAjax` còn nhận dữ liệu từ đường thứ hai (`updateBackgroundData` ghép `dataSetForView`), chưa biết `dataSetForView.wineSpendings` gộp hay ròng — "luôn coi là ròng" có thể sai ở đường đó. Phép đo `modelWineSpendings` thêm `dataSetForViewWineSpendings` | `debug-crawl.test.ts`; bỏ trường → đỏ |
+
+Làm hỏng có chủ đích ở phần này (mỗi lần 1 file test): 6 / 6 đỏ. **Kiểm cả gói:** `npx vitest run`: 46 file, 1330 pass; `npm run typecheck`: exit 0; prettier sạch; header hai userscript giống từng byte.
+
+#### 3. Còn lại
+
+- **B1, đề xuất (chưa làm):** khi câu trả lời không tải lại mà town trên trang đã là town đích, ghi loại "landed without a reload" (hoặc không ghi), để Bug Report không báo giả; giữ ghi khi trang vẫn ở town cũ. Chờ người dùng.
+- **B2:** Debug ở city view của town có Wine Press (vd. W-Athens) để đo `dataSetForViewWineSpendings`, rồi mới quyết sửa board.
+- **B5:** Debug ở barracks / shipyard có một hàng quân ≥ 1000.
+- **B4:** đo lại sau khi build có luật header mới.
+- **B7**, bản extension (B6, B9) chưa đo. `dist/` 18:07 có §2.BD, **không có §2.BE** (grep userscript Send Resources: `townChangeReloads` 0, `dataSetForViewWineSpendings` 0, luật header 0): lần Debug tới cần build lại, nếu không file sẽ thiếu `townList`, `dataSetForViewWineSpendings` và phần đếm mới của B8.
+- **B2, cách đo cho đúng:** `dataSetForView` là dữ liệu lúc nạp trang; game có lúc đổi town tại chỗ (B1) nên sau một lần đổi như vậy nó có thể là số của town khác. Mở W-Athens, nhấn **F5** (tải lại hẳn) rồi Debug; trong file, `cityId` của lần `load` cuối trong `pageLifecycle.events` phải bằng `modelWineSpendings.cityId`.
+
 ## 3. Phase 2 — UI
 
 ### Quyết định thiết kế: **không** gộp panel vào board
@@ -3576,6 +3652,8 @@ Cách đối chiếu đề xuất: với mỗi town, so từng phần game hiể
 ◐ 02/12     §2.BA                  `vitest.config.ts` loader native; toast Bug Report vừa trần; tóm tắt; 1293 test — commit `52c188f` + `f392371`, đã push (17:29, người dùng); phần toast **chưa có** trong `dist/` 17:15, có trong `dist/` 18:49 (userscript) / 17:48 (extension)
 ◐ 03/12     §2.BB                  nút Start Transport / Start Build; bỏ nút Start một vòng của Build; câu chữ theo tên nút; 1291 test — commit `ffbec93`, đã push (17:17, người dùng); có trong `dist/` 03/12 17:15; chưa thử trên game
 ◐ 03/12     §2.BC                  mọi chữ hiển thị về `src/core/messages/`; số / thời gian tách hiển thị; tên script và thông điệp lỗi vào messages; dấu phân cách của board; test quét giao diện; 1306 test (5 đỏ do jQuery 4, ngoài phiên) — commit `ffbec93`, đã push (17:17, người dùng); có trong `dist/` 03/12 17:15; chưa thử trên game
+◐ 03/12     §2.BD                  jQuery 4: `.last()` / `.first()`; Crawl → Debug (12 phép đo, 2 bộ ghi); 1327 test — chưa commit; có trong `dist/` 03/12 18:07 (người dùng build)
+◐ 03/12     §2.BE                  số đo Debug trên game (B1–B9, F); header popup theo khung; Finances theo tên; phép đo danh sách town; 1330 test — chưa commit; chưa có trong `dist/`
 ◐ 29/11     §2.AS                  Start Timer của Build không bật khi không có gì để xây (trước đó chạy mãi sau shipment của Transport); 1197 test — commit `a796cf0` + `df023e0`, đã push (kiểm 01/12); có trong `dist/` 30/11 13:30; chưa thử trên game
 ⬜ Chờ người dùng thử:     *(01/12: bản cần cài giờ là `dist/` người dùng build lại 01/12 (cùng nội dung với bản 30/11 13:30), có tới §2.AS; danh sách thử theo khu vực ở `docs/session-handover.md` mục G. 25/11: bản cần cài là `dist/` 25/11 17:01, có tới §2.AP; chưa có lượt thử theo danh sách này)* §2.R → §2.AB trên game (cài lại cả hai userscript từ `dist/` build 22/10 — bản 05/10 02:03 không có §2.Y trở đi); riêng E: một lần thành công (ô phải tự chuyển sang đang nâng), một lần bị từ chối, rồi Bug Report (file không còn token); danh sách thử của §2.X ở cuối mục đó
 ⬜ Lượt sau của review:    các mục 💡 trong `sample/review-source/review-src-2026-10-04.md` (22/10: ba mục đã sửa ở §2.Z; còn lại cần số đo hoặc người dùng chọn — handover §7)

@@ -371,6 +371,10 @@ describe("the queue group", () => {
       /#ikaMationTransporterDialog\.popupMessage,\s*#ikaMationTransporterDialog \.popupContent \{ width: max-content !important; \}/,
     );
     expect(css).not.toMatch(/#ikaMationTransporterDialog \.popupMessage/);
+    // Its header follows a frame wider than the game's 480px.
+    expect(css).toMatch(
+      /#ikaMationTransporterDialog\.popupMessage > \.header \{ width: auto !important; min-width: 480px; \}/,
+    );
   });
 
   it("is drawn as soon as the window is built", () => {

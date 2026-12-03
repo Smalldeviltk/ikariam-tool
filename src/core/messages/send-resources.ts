@@ -568,6 +568,8 @@ export const CRAWL_DIALOG = {
     page: "Page — the game screen open now: its forms, controls and HTML (opens a box)",
     research:
       "Research — Town Hall, Academy, Temple, Palace, Research Advisor and Finances views of every town",
+    debug:
+      "Debug — every measurement still owed by the game, read on this page (the file says what to open for the rest)",
   },
   run: "Crawl",
   nothingChosen: "Pick what to crawl.",
@@ -623,6 +625,25 @@ export const RESEARCH_CRAWL = {
   saved: (views: number, failed: number, filename: string) =>
     `Saved ${views} views of the game` +
     (failed > 0 ? `, ${failed} could not be read (the file says why)` : "") +
+    `.\n${filename}`,
+} as const;
+
+export const DEBUG_CRAWL = {
+  saved: (
+    measured: number,
+    elsewhere: number,
+    refused: number,
+    failed: number,
+    filename: string,
+  ) =>
+    `Saved ${measured} measurements` +
+    (elsewhere > 0
+      ? `; ${elsewhere} need another screen (the file says which)`
+      : "") +
+    (refused > 0
+      ? `; ${refused} not asked of the game while the queue is busy`
+      : "") +
+    (failed > 0 ? `; ${failed} failed` : "") +
     `.\n${filename}`,
 } as const;
 

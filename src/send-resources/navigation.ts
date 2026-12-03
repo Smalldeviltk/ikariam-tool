@@ -151,6 +151,15 @@ export function getTownNumberByName(townName: string): number | null {
  */
 const PENDING_SWITCH_KEY = "ika_pendingTownSwitch";
 
+/** Whether the page before sent a town switch not settled yet. */
+export function townSwitchPending(): boolean {
+  try {
+    return sessionStorage.getItem(PENDING_SWITCH_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * How long a sent switch counts as just sent. A switch reloads the page in
  * about 0.3 s (measured 02/10); past this, sending it again is a new attempt.

@@ -19,11 +19,16 @@ export const timing = false;
 /***********************************************************************************************************************
  * Inject button into page before the page renders the YUI menu or it will not be animated (less work)
  **********************************************************************************************************************/
-$(".menu_slots > .expandable:last").after(
-  '<li class="expandable slot99 empire_Menu" onclick=""><div class="empire_Menu image" style="background-image: url(cdn/all/both/minimized/weltinfo.png); background-position: 0px 0px; background-size:33px auto"></div></div><div class="name"><span class="namebox">' +
-    EMPIRE_OVERVIEW_EN.board_name +
-    "</span></div></li>",
-);
+// `.last()`, not the original's `:last`: jQuery 4 removed the positional
+// selectors, and the extension runs on the game's own jQuery (4.0.0 at the
+// last capture), where `:last` would match nothing and add no menu entry.
+$(".menu_slots > .expandable")
+  .last()
+  .after(
+    '<li class="expandable slot99 empire_Menu" onclick=""><div class="empire_Menu image" style="background-image: url(cdn/all/both/minimized/weltinfo.png); background-position: 0px 0px; background-size:33px auto"></div></div><div class="name"><span class="namebox">' +
+      EMPIRE_OVERVIEW_EN.board_name +
+      "</span></div></li>",
+  );
 
 /***********************************************************************************************************************
  * Utility Functions

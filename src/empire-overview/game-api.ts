@@ -687,9 +687,7 @@ export const ikariam: any = {
       }
       switch (view) {
         case "finances":
-          this.parseFinances(
-            $("#finances").find("table.table01 tr").slice(2).children("td"),
-          );
+          this.parseFinances($("#finances").find("table.table01 tr"));
           break;
         case Constant.Buildings.TOWN_HALL:
           this.parseTownHall(tData);
@@ -753,7 +751,8 @@ export const ikariam: any = {
       "Current form",
       $("#palace").find("div.contentBox01h h3.header").get(0).textContent,
     );
-    render.toast(updatedPrefix() + $("#palace").children(":first").text());
+    // `.first()`: jQuery 4 has no `:first` (see debug.ts).
+    render.toast(updatedPrefix() + $("#palace").children().first().text());
   },
   parseCulturalPossessions: function (html) {
     var allCulturalGoods = html.match(/iniValue\s:\s(\d*)/g);
@@ -1069,39 +1068,37 @@ export const ikariam: any = {
     } finally {
     }
   },
-  parseFinances: function ($elem) {
-    var updateTime = $.now();
-    var changed;
-    for (var i = 1; i < database.getCityCount + 1; i++) {
-      var city = database.cities[Object.keys(database.cities)[i - 1]];
-      if (city !== false) {
-        changed = city.updateIncome(
-          parseInt(
-            $elem[i * 4 - 3].textContent
-              .split(
-                database.getGlobalData.getLocalisedString("thousandSeperator"),
-              )
-              .join(""),
-          ),
-        );
-        changed =
-          city.updateExpenses(
-            parseInt(
-              $elem[i * 4 - 2].textContent
-                .split(
-                  database.getGlobalData.getLocalisedString(
-                    "thousandSeperator",
-                  ),
-                )
-                .join(""),
-            ),
-          ) || changed;
-      }
+  parseFinances: function ($rows) {
+    // Changed (not in the original): each row goes to the town named in its
+    // first cell. The original took the cells by position, town i from the
+    // i-th row, which holds only while the table lists the towns in the
+    // board's own order (it did on the account measured 03/12, Crawl → Debug:
+    // both by city id). Rows naming no town — the headings, the totals — are
+    // passed over.
+    var byName = {};
+    for (var id of Object.keys(database.cities)) {
+      var known = database.cities[id];
+      if (known) byName[known.getName] = known;
+    }
+    var amount = function (cell) {
+      return parseInt(
+        cell.textContent
+          .split(database.getGlobalData.getLocalisedString("thousandSeperator"))
+          .join(""),
+      );
+    };
+    $.each($rows, function (_index, row) {
+      var cells = $(row).children("td");
+      if (cells.length < 3) return;
+      var city = byName[(cells[0].textContent || "").trim()];
+      if (!city) return;
+      var changed = city.updateIncome(amount(cells[1]));
+      changed = city.updateExpenses(amount(cells[2])) || changed;
       if (changed)
         events(Constant.Events.CITY_UPDATED).pub(city.getId, {
           finances: true,
         });
-    }
+    });
     var $breakdown = $("#finances").find("tbody tr.bottomLine td:last-child");
     database.getGlobalData.finance.armyCost = parseInt(
       $breakdown[0].textContent
@@ -1130,7 +1127,7 @@ export const ikariam: any = {
       "finances",
       $("#finances").find("h3#js_mainBoxHeaderTitle").text(),
     );
-    render.toast(updatedPrefix() + $("#finances").children(":first").text());
+    render.toast(updatedPrefix() + $("#finances").children().first().text());
   },
   parseResearchAdvisor: function (data) {
     var changes = [];
@@ -1158,7 +1155,7 @@ export const ikariam: any = {
       $("li.points").text().split(":")[0],
     );
     render.toast(
-      updatedPrefix() + $("#tab_researchAdvisor").children(":first").text(),
+      updatedPrefix() + $("#tab_researchAdvisor").children().first().text(),
     );
   },
   parseAcademy: function (data) {
@@ -1606,7 +1603,7 @@ export const ikariam: any = {
       );
     });
     events(Constant.Events.PREMIUM_UPDATED).pub(changes);
-    render.toast(updatedPrefix() + $("#premium").children(":first").text());
+    render.toast(updatedPrefix() + $("#premium").children().first().text());
   },
   FetchAllTowns: function () {
     var _relatedCityData = unsafeWindow.ikariam.model.relatedCityData;

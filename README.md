@@ -107,7 +107,8 @@ src/
 │   │   ├── transport-buttons.ts whole-ship amount buttons on the shipment form
 │   │   ├── summary-account.ts  multi-account summary table + the keep-alive reload
 │   │   ├── barbarian.ts        ships needed for barbarian loot
-│   │   └── building-help-crawler.ts  Crawl > Building: the game's help page to a file
+│   │   ├── building-help-crawler.ts  Crawl > Building: the game's help page to a file
+│   │   └── debug-crawl.ts      Crawl > Debug: every measurement still owed by the game, one probe each
 │   └── ui/
 │       ├── actions.ts          event dispatch (replaces inline onclick)
 │       ├── panel.ts            the control window: groups, launcher, notice switches
@@ -489,7 +490,7 @@ Each record carries the message, a truncated stack, first/last timestamps, an oc
 
 - **Bug Report** button on the panel — saves a JSON file (`ikariam-bug-report-<account>-<UTC time>.json`; two clipboard pastes were cut at 50,000 characters, hence the file) and then clears the records. The file carries the last 200 log lines and `gameData`: the shipment form if on screen, the game's `createPopup` source, the board's quick-upgrade answers, the town switches that did not land, the tool's last requests, and Pirate's failed captures. Session tokens are redacted.
 - Console: `ikaBugs()` for a summary, `ikaBugReport()` to copy, `ikaClearBugs()`.
-- **Crawl** on the panel, for what a report does not carry: Building (the game's help page), Wine, Pirate, **By id** (an element's HTML and CSS, or what a piece of JS returns), **Page** (the screen open now, every form with all its fields) and **Research** (each town's Town Hall, Academy and Temple, the Palace, the Research Advisor and each track, Finances — the game's own answers, kept raw). A crawl that cannot be done saves a file with the error instead; session tokens are taken out of every file.
+- **Crawl** on the panel, for what a report does not carry: Building (the game's help page), Wine, Pirate, **By id** (an element's HTML and CSS, or what a piece of JS returns), **Page** (the screen open now, every form with all its fields) and **Research** (each town's Town Hall, Academy and Temple, the Palace, the Research Advisor and each track, Finances — the game's own answers, kept raw) and **Debug** (every measurement the handover still waits on from the game, read on the page open now; one the page cannot answer says what to open). A crawl that cannot be done saves a file with the error instead; session tokens are taken out of every file.
 
 ### Design constraints
 
@@ -609,5 +610,5 @@ Mass-annotating the other 637 would leave the code no safer while burying the in
 - **The original sources** (`Send Resources V2.js`, `Quản lý Ika Perseus -VN- V2.js`) were at the repository root until `888dc29` (20/09/2026) and can be read from any earlier commit. `legacy/` is a gitignored name for a local copy; nothing builds from it and it has never been tracked.
 - **Measured facts first.** Before changing how anything talks to the game, read §2 of `docs/backup/session-handover.md`: the token rotation (an action moves it, a view does not; the tool puts each new one into the page's model), the view-scoped model, the wine figure (gross or net — two measurements disagree), the `expandable` menu class and the reload on a town switch each cost rounds to find, and the code is shaped by them.
 - **A new stored key** goes into `core/data-transfer.ts`'s classification, or its test fails. **A new user-facing string** goes into `src/core/messages/`, in the file of the script that shows it (`common.ts` for the shared core); log lines stay in the code, and so does the game's own text the scripts match against its page (ship titles, forms of government, the units the game prints after a duration). The message of a thrown error goes there too (`CORE_ERRORS`, `ERRORS`, `BOARD_ERRORS`): a task that keeps throwing shows it in the "Task dropped" notification. Code tests what an error is (`IkariamHttpError.status`), never its words. These files are the English source: a translation is a separate table for what the player sees, and the log and the bug report keep the English text.
-- **A new crawl** is a radio button in `CRAWL_DIALOG.kinds` plus a run in `app.ts`'s `CRAWLS` — the `Record` type will not compile without both.
+- **A new crawl** is a radio button in `CRAWL_DIALOG.kinds` plus a run in `app.ts`'s `CRAWLS` — the `Record` type will not compile without both. **A new point to measure on the game** is one probe in `PROBES` (`features/debug-crawl.ts`), keyed by the handover row it settles.
 - **Initialisation order:** the models assign `X.prototype = {…}` at top level and import each other cyclically. The current bundle orders them correctly (every prototype is assigned before the first `new`), but verify this again if you add a module that participates in the cycle.

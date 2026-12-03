@@ -15,6 +15,7 @@ import {
 import { getCurrentTownName, getIkariam } from "@core/ikariam/globals";
 import { DIALOG_ID } from "@core/ikariam/selectors";
 import { showToast } from "@core/ui/window";
+import { recordPopupWidths } from "../features/debug-crawl";
 import { readStoredStock } from "../game-state";
 import {
   getTownList,
@@ -78,7 +79,19 @@ export const RESOURCE_TABLE_SCROLL_ID = "resourceTableScroll";
 /** The Transport Settings form: towns, amounts and buttons, left of the table. */
 const SEND_FORM_COLUMN_ID = "transporterSendForm";
 
-function openPopup(title: string, html: string): void {
+/**
+ * The settings dialogs whose frame Crawl → Debug reports (handover B4). The
+ * others — Crawl's own, the source picker — are not recorded: Crawl is open
+ * whenever Debug runs, and would always be there.
+ */
+type MeasuredPopup =
+  "transportSettings" | "autoBuildSettings" | "pirateSettings";
+
+function openPopup(
+  title: string,
+  html: string,
+  measuredAs?: MeasuredPopup,
+): void {
   const api = getIkariam();
   if (!api?.createPopup) {
     // Every settings dialog goes through here. Without a record this is a
@@ -91,6 +104,9 @@ function openPopup(title: string, html: string): void {
   // passed "???" and "class" here: the first matched neither type, the second
   // added a class named "class" that nothing styles.
   api.createPopup(DIALOG_ID, title, html, null, null);
+  // For Crawl → Debug, which cannot measure a popup while its own is open.
+  // Right away: the frame sizes itself by CSS (`width: max-content`).
+  if (measuredAs) recordPopupWidths(measuredAs, title);
 }
 
 /** One `<th>` per label. Labels are trusted text: callers escape game data. */
@@ -304,6 +320,7 @@ export function openSendResourcesDialog(): void {
      </table>
      </div>
      </div>`,
+    "transportSettings",
   );
   qs("#transporterSendFromTown")?.addEventListener("change", renderSendStock);
   renderResourceTable();
@@ -483,6 +500,7 @@ export function openPirateDialog(): void {
      <button style="margin-right:20px" class="button" ${action("pirate.save")}>${BUTTON.save}</button>
      <button class="button" ${action("dialog.close")}>${BUTTON.cancel}</button>
      </div>`,
+    "pirateSettings",
   );
 
   const townSelect = qs<HTMLSelectElement>(`#${PIRATE_TOWN_SELECT_ID}`);
@@ -890,6 +908,7 @@ export function openAutoBuildDialog(): void {
      <button style="margin-right:20px" class="button" ${action("build.save")}>${BUTTON.save}</button>
      <button style="margin-right:20px" class="button" ${action("build.clearTown")}>${BUILD_DIALOG.clearTown}</button>
      <button class="button" ${action("dialog.close")}>${BUTTON.close}</button><br/><br/></div>`,
+    "autoBuildSettings",
   );
 
   const townSelect = qs<HTMLSelectElement>(`#${BUILD_TOWN_SELECT_ID}`);

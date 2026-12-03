@@ -90,6 +90,10 @@ th { font-weight: bold; }
    game's 480px (measured) while its content grew past it. */
 #${DIALOG_ID}.popupMessage,
 #${DIALOG_ID} .popupContent { width: max-content !important; }
+/* The header kept the game's fixed 480px under a wider frame (measured
+   03/12, Crawl → Debug: Transport Settings' frame and footer 803px, its
+   header 480px). It follows the frame now, and never goes below 480px. */
+#${DIALOG_ID}.popupMessage > .header { width: auto !important; min-width: 480px; }
 /* One column per town: past 1250px, the table scrolls sideways instead of
    widening the popup. The table
    element is a block (.fullTable) and only the scroll box; its rows lay

@@ -39,6 +39,7 @@ import {
   QUEUE_RUNNER,
   QUEUE_VIEW,
   RESEARCH_CRAWL,
+  DEBUG_CRAWL,
   SEND_DIALOG,
   PIRATE,
   WINE_DIALOG,
@@ -87,8 +88,10 @@ import {
   isPageLeaving,
   openSpyBuilding,
   sendAllArmy,
+  townSwitchPending,
   watchTownSwitchResponses,
 } from "./navigation";
+import { recordPageLoad, runDebugProbes } from "./features/debug-crawl";
 
 import {
   describeCurrentTransfer,
@@ -197,6 +200,7 @@ import {
 } from "./ui/dialogs";
 import {
   buildPanel,
+  PIRATE_HOLD_ID,
   refreshNotificationSwitch,
   refreshPirateButton,
   refreshPirateCapturePoints,
@@ -847,7 +851,62 @@ const CRAWLS: Record<CrawlKind, () => void> = {
   element: openElementCrawlBox,
   page: openPageCrawlBox,
   research: () => void runCrawlSavingErrors("research", crawlResearch),
+  debug: () => void runCrawlSavingErrors("debug", crawlDebug),
 };
+
+/**
+ * Crawl → Debug: every probe of `features/debug-crawl.ts`, in one file. The
+ * probes that ask the game are left out, and say why, while the queue is at
+ * work — the same refusal as Research, whose requests race the runner for
+ * the session token. The rest are read regardless.
+ */
+async function crawlDebug(): Promise<void> {
+  const queueBusy =
+    runner.isRunning ||
+    runner.isBusy ||
+    isRunnerBusyInAnyTab() ||
+    isPageLeaving() ||
+    isPirateCaptureInFlight() ||
+    isPirateCaptureOutInAnyTab();
+  const tokens = new Set<string>();
+  const { probes, counts } = await runDebugProbes({
+    requestsRefused: queueBusy ? RESEARCH_CRAWL.queueBusy : null,
+    tokens,
+    queueHeldLineId: PIRATE_HOLD_ID,
+  });
+  const { accountName } = getState();
+  const filename = timestampedFilename(
+    accountName,
+    "ikariam-crawl-debug",
+    "json",
+  );
+  const saved = saveCrawlFile(
+    filename,
+    "Crawl debug",
+    {
+      ok: true,
+      account: accountName,
+      savedAt: new Date().toISOString(),
+      page: location.pathname + location.search,
+      probes,
+    },
+    tokens,
+  );
+  if (!saved) return;
+  logInfo(
+    `Crawl debug: ${counts.measured} measured, ${counts.notOnThisPage} elsewhere, ` +
+      `${counts.refused} refused, ${counts.failed} failed - ${filename}`,
+  );
+  showToast(
+    DEBUG_CRAWL.saved(
+      counts.measured,
+      counts.notOnThisPage,
+      counts.refused,
+      counts.failed,
+      filename,
+    ),
+  );
+}
 
 /**
  * Run a crawl, and when it cannot be done, save why to a file instead:
@@ -1382,6 +1441,9 @@ export function start(): void {
   // Installed early so failures during the rest of startup are still captured.
   installDiagnostics();
   installErrorHandlers();
+  // Before anything settles a switch the page before sent: Crawl → Debug
+  // reads whether `pagehide` came before a switch's reload.
+  recordPageLoad(townSwitchPending());
   installActionDispatcher();
   registerUiActions();
   registerHotkeys();

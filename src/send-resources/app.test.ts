@@ -2060,6 +2060,7 @@ describe("the Crawl dialog", () => {
         "element",
         "page",
         "research",
+        "debug",
       ]);
       const choices = kinds.map((kind) =>
         document.querySelector<HTMLInputElement>(`#ikaCrawl_${kind}`)!,
@@ -2805,6 +2806,147 @@ describe("the Crawl dialog", () => {
 
       expect(box()).toBeNull();
     });
+  });
+
+  describe("Crawl debug", () => {
+    const TOWN = 101;
+
+    /** The game: each answer carries a new token, in a form of its HTML too. */
+    function fakeGame(): void {
+      Object.assign(window, {
+        ikariam: {
+          model: {
+            actionRequest: "page-token-0",
+            wineSpendings: 300,
+            relatedCityData: { selectedCity: `city_${TOWN}` },
+          },
+        },
+      });
+      let answers = 0;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => {
+          const token = `rotated-token-${++answers}`;
+          const body = [
+            ["updateGlobalData", { actionRequest: token, headerData: {} }],
+            [
+              "changeView",
+              [
+                "view",
+                // The notepad's box sits right after the token field: the
+                // notepad probe copies that HTML, so the file must redact it.
+                `<form><input type="hidden" name="actionRequest" value="${token}"/>` +
+                  `<textarea id="js_notesMessages">Q1a100000|</textarea></form>`,
+              ],
+            ],
+          ];
+          return {
+            ok: true,
+            status: 200,
+            text: async () => JSON.stringify(body),
+          };
+        }),
+      );
+    }
+
+    async function crawlDebug(
+      flags: Parameters<typeof startWith>[0] = {},
+    ): Promise<void> {
+      await openCrawl(flags);
+      fakeGame();
+      (document.querySelector("#ikaCrawl_debug") as HTMLInputElement).checked =
+        true;
+      await actions["crawl.run"](document.body);
+      await vi.advanceTimersByTimeAsync(30_000);
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      delete (window as { ikariam?: unknown }).ikariam;
+    });
+
+    it("saves every probe to one file, without the session tokens, and says how many were read", async () => {
+      await crawlDebug();
+
+      expect(downloadJson).toHaveBeenCalledTimes(1);
+      const [filename, json] = downloadJson.mock.calls[0];
+      expect(filename).toMatch(/ikariam-crawl-debug.*\.json$/);
+      const saved = JSON.parse(json);
+      expect(saved.ok).toBe(true);
+      const { PROBES } = await import("./features/debug-crawl");
+      expect(Object.keys(saved.probes)).toEqual(
+        PROBES.map((probe) => probe.id),
+      );
+      expect(saved.probes.notepadResponse.result.status).toBe("measured");
+      // Crawl's own popup is not one B4 asks about.
+      expect(saved.probes.popupWidths.result.status).toBe("notOnThisPage");
+      // The copied HTML is there, its token taken out.
+      expect(saved.probes.notepadResponse.result.value.boxHtml).toContain(
+        "js_notesMessages",
+      );
+      expect(json).not.toMatch(/rotated-token-\d/);
+      expect(json).not.toContain("page-token-0");
+      expect(
+        String(showToast.mock.calls[showToast.mock.calls.length - 1]?.[0]),
+      ).toMatch(/^Saved \d+ measurements/);
+    });
+
+    it("asks the game nothing while Transport runs, and says so in the file", async () => {
+      await crawlDebug({ transport: true });
+
+      const saved = JSON.parse(downloadJson.mock.calls[0][1]);
+      for (const id of [
+        "townHallWineSpendings",
+        "financesTable",
+        "notepadResponse",
+      ])
+        expect(saved.probes[id].result.status).toBe("refused");
+      expect(
+        String(showToast.mock.calls[showToast.mock.calls.length - 1]?.[0]),
+      ).toContain("not asked of the game while the queue is busy");
+    });
+  });
+
+  it("notes each settings popup's size as it opens, for Crawl debug", async () => {
+    await startWith({});
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div id="dropDown_js_citySelectContainer"><div class="bg"><ul>` +
+        `<li selectvalue="297034" class="ownCity"><a title="W-Athens"> W-Athens</a></li>` +
+        `</ul></div></div>`,
+    );
+    Object.assign(window, {
+      ikariam: {
+        createPopup: (id: string, _title: string, html: string) =>
+          document.body.insertAdjacentHTML(
+            "beforeend",
+            `<div id="${id}"><div class="popupContent">${html}</div></div>`,
+          ),
+      },
+    });
+    try {
+      await actions["send.settings"](document.body);
+    } finally {
+      delete (window as { ikariam?: unknown }).ikariam;
+    }
+    const { POPUP_WIDTHS_KEY } = await import("./features/debug-crawl");
+    const stored = JSON.parse(sessionStorage.getItem(POPUP_WIDTHS_KEY)!);
+    expect(Object.keys(stored)).toEqual(["transportSettings"]);
+    // Under its kind, with the title it opened with.
+    expect(stored.transportSettings.title).toBe("Mass transport resources");
+  });
+
+  it("notes the page load at start, and whether a town switch was pending", async () => {
+    sessionStorage.setItem(
+      "ika_pendingTownSwitch",
+      JSON.stringify({ target: "M-Corinth", sentAt: Date.now() }),
+    );
+    await startWith({});
+    const { PAGE_LIFECYCLE_KEY } = await import("./features/debug-crawl");
+    const events = JSON.parse(sessionStorage.getItem(PAGE_LIFECYCLE_KEY)!);
+    expect(events).toEqual([
+      expect.objectContaining({ type: "load", afterSwitch: true }),
+    ]);
   });
 
   describe("Crawl research", () => {
