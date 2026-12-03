@@ -11,6 +11,7 @@
  */
 
 import { qs } from "../dom";
+import { CORE_ERRORS } from "../messages/common";
 import { SEL } from "./selectors";
 
 /**
@@ -58,6 +59,38 @@ export const pageWindow: Window & typeof globalThis =
     ? (unsafeWindow as Window & typeof globalThis)
     : window;
 
+/**
+ * How the Empire Overview board writes its numbers. The board publishes it on
+ * the page window (the two scripts share only that and storage), so Send
+ * Resources reads the figures the board shows (Auto Wine) in whatever
+ * language the board is set to, not by English separators.
+ */
+export interface BoardNumberFormat {
+  thousands: string;
+  decimal: string;
+}
+
+const BOARD_NUMBER_FORMAT_KEY = "ikaBoardNumberFormat";
+
+export function publishBoardNumberFormat(format: BoardNumberFormat): void {
+  (pageWindow as unknown as Record<string, unknown>)[BOARD_NUMBER_FORMAT_KEY] =
+    { thousands: format.thousands, decimal: format.decimal };
+}
+
+/** The board's published format, or `null` when no board has said. */
+export function readBoardNumberFormat(): BoardNumberFormat | null {
+  const value = (pageWindow as unknown as Record<string, unknown>)[
+    BOARD_NUMBER_FORMAT_KEY
+  ] as Partial<BoardNumberFormat> | undefined;
+  if (
+    !value ||
+    typeof value.thousands !== "string" ||
+    typeof value.decimal !== "string"
+  )
+    return null;
+  return { thousands: value.thousands, decimal: value.decimal };
+}
+
 export function getIkariam(): IkariamPageApi | undefined {
   return pageWindow.ikariam;
 }
@@ -69,8 +102,7 @@ export function getTransportConfig(): TransportConfig | undefined {
 /** Currently logged-in account name. Throws if the avatar bar has not rendered. */
 export function getAccountName(): string {
   const el = qs<HTMLAnchorElement>(SEL.accountName);
-  if (!el)
-    throw new Error("Account name unavailable (avatar bar not rendered)");
+  if (!el) throw new Error(CORE_ERRORS.noAccountName);
   return el.title;
 }
 

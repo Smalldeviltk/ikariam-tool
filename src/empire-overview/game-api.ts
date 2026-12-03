@@ -5,6 +5,7 @@
  * marked inline with a comment explaining the original behaviour.
  */
 import { reportBug } from "@core/bug-report";
+import { BOARD_ERRORS } from "@core/messages/empire-overview";
 import { waitFor } from "@core/async";
 import { qs } from "@core/dom";
 import { getCurrentTownName } from "@core/ikariam/globals";
@@ -543,7 +544,7 @@ export const ikariam: any = {
           if (!Array.isArray(entry) || entry.length < 2 || entry[1] == null) {
             // Recorded rather than ignored: the shape is worth knowing, and
             // the reporter aggregates repeats rather than flooding.
-            reportBug("manual", new Error("Malformed ajaxResponse entry"), {
+            reportBug("manual", new Error(BOARD_ERRORS.malformedAjaxEntry), {
               entry: JSON.stringify(entry ?? null).slice(0, 200),
               index: len,
               responseLength: response.length,
@@ -731,6 +732,10 @@ export const ikariam: any = {
     }
   },
   parsePalace: function () {
+    // The form of government is read as the game names it and looked up by
+    // that name in `Constant.GovernmentData`: the game's own text on English
+    // servers, not ours to translate (see src/core/messages/common.ts). On a
+    // server in another language it does not match.
     var governmentType = $("#formOfRuleContent")
       .find("td.government_desc h3")
       .text();
@@ -742,6 +747,8 @@ export const ikariam: any = {
     database.getGlobalData.governmentType = governmentType;
     if (changed)
       events(Constant.Events.GLOBAL_UPDATED).pub({ type: "government" });
+    // "Current form" is a storage key, not a message: what is stored under it
+    // is the game's own heading, already in the player's language.
     database.getGlobalData.addLocalisedString(
       "Current form",
       $("#palace").find("div.contentBox01h h3.header").get(0).textContent,

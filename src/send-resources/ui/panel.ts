@@ -52,7 +52,7 @@ import {
   PANEL,
   PIRATE,
   WINE_WARNING,
-} from "../messages";
+} from "@core/messages/send-resources";
 import { getState } from "../state";
 import { action } from "./actions";
 import { QUEUE_LIST_ID, refreshQueueView } from "./queue-view";
@@ -126,14 +126,13 @@ function windowContent(): string {
     ) +
     group(
       "transport",
-      `<button class="button" id="btnStartScript" ${action("queue.toggle")}>${BUTTON.startTimer}</button>` +
+      `<button class="button" id="btnStartScript" ${action("queue.toggle")}>${BUTTON.startTransport}</button>` +
         `<button class="button" ${action("send.settings")}>${BUTTON.settings}</button>` +
         `<button class="button" id="calibratePerShipCapacity" ${action("ship.calibrate")}>${PANEL.calibrateCargo}</button>`,
     ) +
     group(
       "build",
-      `<button class="button" ${action("build.startNow")}>${BUTTON.start}</button>` +
-        `<button class="button" id="btnStartAutoBuild" ${action("build.toggleTimer")}>${BUTTON.startTimer}</button>` +
+      `<button class="button" id="btnStartAutoBuild" ${action("build.toggleTimer")}>${BUTTON.startBuild}</button>` +
         `<button class="button" ${action("build.settings")}>${BUTTON.settings}</button>` +
         `<button class="button" id="btnStartScanBuilding" ${action("build.scan")}>${PANEL.scan}</button>`,
     ) +
@@ -372,16 +371,14 @@ export function buildPanel(): void {
 
 export function setQueueButtonLabel(running: boolean): void {
   const button = qs("#btnStartScript");
-  if (button) button.textContent = timerLabel(running);
+  if (button)
+    button.textContent = running ? BUTTON.stopTransport : BUTTON.startTransport;
 }
 
 export function setAutoBuildButtonLabel(running: boolean): void {
   const button = qs("#btnStartAutoBuild");
-  if (button) button.textContent = timerLabel(running);
-}
-
-function timerLabel(running: boolean): string {
-  return running ? BUTTON.stopTimer : BUTTON.startTimer;
+  if (button)
+    button.textContent = running ? BUTTON.stopBuild : BUTTON.startBuild;
 }
 
 /**

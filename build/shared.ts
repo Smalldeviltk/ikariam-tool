@@ -12,7 +12,8 @@ const here = dirname(fileURLToPath(import.meta.url));
  * extension — which packages BOTH scripts — carried a single number for the
  * pair. A Send Resources bug report from the extension therefore claimed the
  * Empire Overview version. `build/versions.json` is also read by the `.mjs`
- * build scripts, which cannot import TypeScript.
+ * build scripts; it was made JSON when Node could not import TypeScript (it
+ * can since 22.18 / 23.6, see "engines" in `package.json`).
  */
 export { versions };
 

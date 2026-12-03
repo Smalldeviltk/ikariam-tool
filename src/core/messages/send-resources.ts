@@ -6,14 +6,46 @@
  * logic. Strings that take values are functions. Log lines are not here:
  * they are for diagnosing, not for the player.
  *
- * The shared core keeps its own strings in `src/core/messages.ts`.
+ * The shared core keeps its own strings in `common.ts` beside this file; see
+ * there for how the folder is laid out.
  */
+
+/**
+ * Send Resources's name and description, as the userscript header (and so Tampermonkey) shows them. Read at build
+ * time only (`build/vite.*.ts`), so they are not in the bundle.
+ * Changing `name` matters: Tampermonkey identifies an installed script by `@name` + `@namespace`, so a new name installs as a second script.
+ */
+export const SCRIPT_META = {
+  name: "Ikariam Send Resources",
+  description:
+    "Automates the routine tasks in Ikariam: bulk resource shipments, wine distribution and building upgrades.",
+} as const;
+
+/**
+ * Messages of the errors Send Resources throws. The town switch and the
+ * shipment form's ones can reach the "Task dropped" notification (a handler
+ * that keeps throwing); `stateNotInitialised` is a programming error.
+ */
+export const ERRORS = {
+  stateNotInitialised: "State not initialised — call initState first",
+  noTownAtIndex: (townNumber: number | string) =>
+    `No town at dropdown index ${townNumber}`,
+  switchDidNotLand: (target: string, now: string) =>
+    `The switch to "${target}" did not land (now in "${now}") - not sending it again`,
+  noWayToSwitch: (target: string) =>
+    `No way to switch to "${target}" on this page`,
+  noCityIdAtIndex: (index: number | string) =>
+    `No city id for the town at dropdown index ${index}`,
+  noAjaxHandlerCall: "The game's ajaxHandlerCall is not on this page",
+} as const;
 
 /** Words used on buttons in more than one place. */
 export const BUTTON = {
   start: "Start",
-  startTimer: "Start Timer",
-  stopTimer: "Stop Timer",
+  startTransport: "Start Transport",
+  stopTransport: "Stop Transport",
+  startBuild: "Start Build",
+  stopBuild: "Stop Build",
   settings: "Settings",
   save: "Save",
   load: "Load",
@@ -125,6 +157,16 @@ export const QUEUE_RUNNER = {
     "storage, check the queue, then reload the page.",
 } as const;
 
+/**
+ * Why a queued task was given up: the reason the "Task dropped" notification
+ * shows (`NOTIFICATIONS.taskDroppedBody`). The log and the bug report carry
+ * the same text.
+ */
+export const TASK_FAILED = {
+  sameTown: "Source and destination are the same",
+  townNotFound: (townName: string) => `Town "${townName}" not found`,
+} as const;
+
 /** The status line describing what is transferring. */
 export const TRANSFER_STATUS = {
   idle: "Nothing is transferring",
@@ -175,7 +217,7 @@ export const WINE_DIALOG = {
   importTransport: "Import",
   importTransportTitle:
     "Queue the shipments of a wine transport file made by tools/wine-transport.js from the " +
-    "Crawl Wine files, and switch Transport's timer on.",
+    "Crawl Wine files, and press Start Transport for you.",
   chooseSourceTitle: "Choose the wine source town",
   noSourceTicked:
     "No town is ticked as a wine source, and no town's wine figures are " +
@@ -207,6 +249,12 @@ export const WINE_PREVIEW = {
 } as const;
 
 export const AUTO_WINE = {
+  /**
+   * How Transport Settings' table names Auto Wine's shipments. Display only:
+   * the queue and the notepad mark them with `AUTO_WINE_LABEL` (`state.ts`),
+   * which stays as it is so stored shipments keep matching.
+   */
+  queueLabel: "Auto Wine",
   noReceivers: (senders: number, towns: number) =>
     `No town is set to receive wine — ${senders} of ${towns} towns are ` +
     "ticked as Sender.\n\n" +
@@ -260,7 +308,7 @@ export const AUTO_WINE = {
     skipped: string,
   ) =>
     `Queued ${shipments} wine shipment(s), ${wine} wine from ${source}; ` +
-    "Transport's timer is on." +
+    "Transport is running (Stop Transport stops it)." +
     (skipped ? `\n\n${skipped}` : ""),
   importUnknownTowns: (towns: readonly string[]) =>
     `Not in this account's town list, so skipped: ${towns.join(", ")}.`,
@@ -357,10 +405,10 @@ export const BUILD_DIALOG = {
   noBuildings: "The game sent no buildings for this town.",
   buildingsFailed: (reason: string) =>
     `Could not load this town's buildings: ${reason}`,
-  /** Build's Start Timer with no saved upgrade a town in the list can run. */
+  /** Start Build with no saved upgrade a town in the list can run. */
   nothingToBuild:
     "Nothing to build: no saved upgrade is in a town of this account's town " +
-    "list. Add upgrades in Build's Settings, then start the timer.",
+    "list. Add upgrades in Build's Settings, then press Start Build.",
 } as const;
 
 export const SCAN = {
@@ -388,6 +436,8 @@ export const SCAN = {
 
 /** The queue copy kept in the game's notepad, shared between computers. */
 export const QUEUE_NOTE = {
+  /** Why a sync stopped, in `failed`'s toast. */
+  townListUnreadable: "the town list is not readable",
   synced: (entries: number) =>
     `Queue synced with the game's notepad: ${entries} entries.`,
   confirmTakeOver:

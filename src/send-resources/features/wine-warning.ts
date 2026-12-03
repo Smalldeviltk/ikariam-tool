@@ -16,7 +16,7 @@ import {
   notify,
 } from "@core/notifications";
 import { measuredStats } from "./auto-wine";
-import { DURATION, NOTIFICATIONS } from "../messages";
+import { DURATION, NOTIFICATIONS } from "@core/messages/send-resources";
 import { getTownList } from "../navigation";
 import { loadSenders } from "../state";
 

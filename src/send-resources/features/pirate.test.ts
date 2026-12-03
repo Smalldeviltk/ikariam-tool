@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { IkariamHttpError } from "@core/ikariam/http";
 import { getState, initState } from "../state";
 
 const { ikariamRequest } = vi.hoisted(() => ({ ikariamRequest: vi.fn() }));
+
 vi.mock("@core/ikariam/http", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@core/ikariam/http")>()),
   ikariamRequest,
@@ -469,11 +471,11 @@ describe("sendCapture", () => {
     expect(isNetworkFailure(new DOMException("timed out", "AbortError"))).toBe(
       true,
     );
+    expect(isNetworkFailure(new IkariamHttpError(503))).toBe(true);
+    expect(isNetworkFailure(new IkariamHttpError(404))).toBe(false);
+    // By the status, not the message: the message is translatable text.
     expect(
       isNetworkFailure(new Error("Ikariam request failed with HTTP 503")),
-    ).toBe(true);
-    expect(
-      isNetworkFailure(new Error("Ikariam request failed with HTTP 404")),
     ).toBe(false);
     expect(
       isNetworkFailure(

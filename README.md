@@ -22,6 +22,8 @@ Both browsers are Chromium, so the runtime behaviour is the same; what differs i
 
 ## Getting started
 
+Node `^22.18.0` or `>=23.6.0` (`engines` in `package.json`): the extension build imports the script names from `src/core/messages/*.ts` with Node's own TypeScript support.
+
 ```bash
 npm install
 
@@ -67,7 +69,8 @@ src/
 │   ├── dom.ts                  qs/qsa/waitForElement, addStyle, setInputValue
 │   ├── format.ts               number & time formatting, parsing the game's numbers
 │   ├── logger.ts               log to a textarea + localStorage (last 200 lines)
-│   ├── messages.ts             the shared core's user-facing strings
+│   ├── messages/               EVERY player-facing string, one file per script: common.ts (shared core, the extension's name),
+│   │                           send-resources.ts, empire-overview.ts (the board's English table); log lines stay in the code
 │   ├── storage.ts              typed localStorage, three key schemes
 │   ├── task-queue.ts           THE UNIFIED QUEUE + runner + cross-tab lock  ← see below
 │   ├── bug-report.ts           runtime failure records (deduplicated, bounded)
@@ -91,7 +94,6 @@ src/
 │   ├── ship-capacity.ts        cargo capacity + Calibrate Cargo
 │   ├── queue-note.ts           the queue copied into the game's notepad, merged three ways so a second computer carries on with it
 │   ├── diagnostics.ts          Bug Report context: queue, town, selectors, gameData; the By id, Page and Research crawls
-│   ├── messages.ts             every user-facing string
 │   ├── types.ts
 │   ├── features/
 │   │   ├── send-resources.ts   shipment handler (also used for wine)
@@ -182,7 +184,7 @@ runner = new TaskRunner(queue, {
   intervalMs,
   canRun, // the tab lock, the notepad, no Pirate capture out or captcha
   // hold, not on a page the tool has just clicked away from
-  allowsType, // each Start Timer lets only its own task type run
+  allowsType, // Start Transport and Start Build each let only their own task type run
   isUiReady,
   onDrain,
 })
@@ -606,6 +608,6 @@ Mass-annotating the other 637 would leave the code no safer while burying the in
 - **Buttons in string-built HTML:** use `data-ika-action="name"` and register it in `registerActions`. Do **not** use `onclick="fn()"` — after bundling the function lives in module scope and `window.fn` does not exist.
 - **The original sources** (`Send Resources V2.js`, `Quản lý Ika Perseus -VN- V2.js`) were at the repository root until `888dc29` (20/09/2026) and can be read from any earlier commit. `legacy/` is a gitignored name for a local copy; nothing builds from it and it has never been tracked.
 - **Measured facts first.** Before changing how anything talks to the game, read §2 of `docs/backup/session-handover.md`: the token rotation (an action moves it, a view does not; the tool puts each new one into the page's model), the view-scoped model, the wine figure (gross or net — two measurements disagree), the `expandable` menu class and the reload on a town switch each cost rounds to find, and the code is shaped by them.
-- **A new stored key** goes into `core/data-transfer.ts`'s classification, or its test fails. **A new user-facing string** goes into `messages.ts`.
+- **A new stored key** goes into `core/data-transfer.ts`'s classification, or its test fails. **A new user-facing string** goes into `src/core/messages/`, in the file of the script that shows it (`common.ts` for the shared core); log lines stay in the code, and so does the game's own text the scripts match against its page (ship titles, forms of government, the units the game prints after a duration). The message of a thrown error goes there too (`CORE_ERRORS`, `ERRORS`, `BOARD_ERRORS`): a task that keeps throwing shows it in the "Task dropped" notification. Code tests what an error is (`IkariamHttpError.status`), never its words. These files are the English source: a translation is a separate table for what the player sees, and the log and the bug report keep the English text.
 - **A new crawl** is a radio button in `CRAWL_DIALOG.kinds` plus a run in `app.ts`'s `CRAWLS` — the `Record` type will not compile without both.
 - **Initialisation order:** the models assign `X.prototype = {…}` at top level and import each other cyclically. The current bundle orders them correctly (every prototype is assigned before the first `new`), but verify this again if you add a module that participates in the cycle.

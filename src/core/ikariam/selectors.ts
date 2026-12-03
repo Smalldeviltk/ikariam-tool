@@ -115,6 +115,9 @@ export const SEL = {
 
   /** Shipyard — used to calibrate cargo capacity. */
   unitBlocks: "div.units.clearboth",
+  // These two titles are the game's own text on English servers, matched
+  // against its page: not ours to translate (see src/core/messages/common.ts).
+  // On a server in another language they do not match.
   merchantShipTitle: '[title="Merchant Ships"]',
   freighterTitle: '[title="Freighter"]',
   upgradeDesc: ".upgrade_desc",

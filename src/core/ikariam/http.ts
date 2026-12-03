@@ -42,7 +42,21 @@
 
 import { sleep } from "../async";
 import { errorMessage } from "../format";
+import { CORE_ERRORS } from "../messages/common";
 import { pageWindow } from "./globals";
+
+/**
+ * The game answered with an HTTP error status. Callers test `status` (Pirate
+ * tells a lost request from a refused one by it), never the message, which is
+ * for reading and lives in the messages.
+ */
+export class IkariamHttpError extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super(CORE_ERRORS.httpStatus(status));
+    this.status = status;
+  }
+}
 
 /** Minimum gap between two requests. */
 const DEFAULT_MIN_GAP_MS = 300;
@@ -313,7 +327,7 @@ async function fetchJson(
       signal: controller.signal,
     });
     if (!response.ok) {
-      throw new Error(`Ikariam request failed with HTTP ${response.status}`);
+      throw new IkariamHttpError(response.status);
     }
     // Not checked against `Content-Type`: the game answers `text/html` while
     // sending JSON. Measured, not assumed.
@@ -325,10 +339,7 @@ async function fetchJson(
   try {
     return JSON.parse(text);
   } catch {
-    throw new Error(
-      `Ikariam returned ${text.length} bytes that are not JSON - ` +
-        `session expired, or this is a login page`,
-    );
+    throw new Error(CORE_ERRORS.notJson(text.length));
   }
 }
 
@@ -336,7 +347,7 @@ async function fetchJson(
 function requireToken(): string {
   const token = actionRequestToken();
   if (!token) {
-    throw new Error("No actionRequest available - the game has not loaded");
+    throw new Error(CORE_ERRORS.noActionRequest);
   }
   return token;
 }
@@ -373,7 +384,7 @@ export async function ikariamRequest(
   }
   if (!Array.isArray(parsed)) {
     recordToolRequest(params, token, null, "not a response array");
-    throw new Error("Ikariam returned JSON that is not a response array");
+    throw new Error(CORE_ERRORS.notResponseArray);
   }
 
   absorbToken(parsed, token);
@@ -429,11 +440,11 @@ export async function postIkariamForm(
       tokenInEntries(parsed),
       "not a response object",
     );
-    throw new Error("Ikariam returned JSON that is not a response object");
+    throw new Error(CORE_ERRORS.notResponseObject);
   }
   if (parsed === null || typeof parsed !== "object") {
     recordToolRequest(query, token, null, "not a response object");
-    throw new Error("Ikariam returned JSON that is not a response object");
+    throw new Error(CORE_ERRORS.notResponseObject);
   }
   const answer = parsed as Record<string, unknown>;
   if (
@@ -495,7 +506,7 @@ export async function readAvatarNotes(
   const entries = await ikariamRequest({ view: "avatarNotes" }, options);
   const text = findNotesText(entries);
   if (text === null) {
-    throw new Error("The notepad response has no notepad text box");
+    throw new Error(CORE_ERRORS.noNotepadBox);
   }
   return text;
 }

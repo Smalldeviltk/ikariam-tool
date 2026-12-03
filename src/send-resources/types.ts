@@ -1,6 +1,6 @@
 /** Types specific to Send Resources. */
 
-import { RESOURCE_LABEL } from "./messages";
+import { RESOURCE_LABEL } from "@core/messages/send-resources";
 
 /** Resource ids exactly as the game uses them in `#textfield_<resource>`. */
 export type ResourceId = "wood" | "wine" | "marble" | "glass" | "sulfur";

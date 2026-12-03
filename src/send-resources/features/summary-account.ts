@@ -33,7 +33,7 @@ import {
   saveAccounts,
   setFlag,
 } from "../state";
-import { ACCOUNT_SUMMARY } from "../messages";
+import { ACCOUNT_SUMMARY } from "@core/messages/send-resources";
 import type { AccountSummary } from "../types";
 import { action } from "../ui/actions";
 

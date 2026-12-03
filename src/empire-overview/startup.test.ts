@@ -269,6 +269,120 @@ describe("Empire Overview startup", () => {
   );
 
   it(
+    "takes its menu entry and its settings buttons' labels from the English " +
+      "table in src/core/messages, not from text written into the code",
+    async () => {
+      // The instance `main.ts` is about to import: modules were reset for
+      // this test, so a change here reaches the board and no other test.
+      const { EMPIRE_OVERVIEW_EN } =
+        await import("@core/messages/empire-overview");
+      Object.assign(EMPIRE_OVERVIEW_EN, {
+        board_name: "Tổng quan đế chế",
+        reset_button: "Đặt lại",
+        check_all: "Kiểm tất cả",
+        check: "Kiểm",
+      });
+
+      await boot();
+
+      expect(document.querySelector(".empire_Menu .namebox")?.textContent).toBe(
+        "Tổng quan đế chế",
+      );
+      const button = (id: string) => document.querySelector(`#${id}`);
+      expect(button("empire_Reset_Button")?.textContent).toBe("Đặt lại");
+      expect(button("empire_CheckAll_Button")?.textContent).toBe("Kiểm tất cả");
+      expect(
+        button("empire_CheckAll_Button")?.getAttribute("data-tooltip"),
+      ).toBe("Kiểm tất cả");
+      expect(button("empire_Check_Button")?.textContent).toBe("Kiểm");
+      expect(button("empire_Check_Button")?.getAttribute("data-tooltip")).toBe(
+        "Kiểm",
+      );
+    },
+  );
+
+  it(
+    "once its settings have loaded, puts the menu entry drawn before them in " +
+      "the chosen language, and publishes its number separators for Send " +
+      "Resources",
+    async () => {
+      // A language other than `en`, chosen before the board starts: its
+      // menu entry is drawn (debug.ts) while the bundle loads, from `en`.
+      const { Constant } = await import("./constants");
+      const { EMPIRE_OVERVIEW_EN } =
+        await import("@core/messages/empire-overview");
+      expect(document.querySelector(".empire_Menu .namebox")?.textContent).toBe(
+        "Empire Overview",
+      );
+      Constant.LanguageData.xx = {
+        ...EMPIRE_OVERVIEW_EN,
+        board_name: "Tổng quan đế chế",
+        thousandSeperator: ".",
+        decimalPoint: ",",
+      };
+      Constant.SettingData.languageChange.default = "xx";
+      try {
+        await boot();
+
+        expect(
+          document.querySelector(".empire_Menu .namebox")?.textContent,
+        ).toBe("Tổng quan đế chế");
+        expect((window as any).ikaBoardNumberFormat).toEqual({
+          thousands: ".",
+          decimal: ",",
+        });
+      } finally {
+        delete (window as any).ikaBoardNumberFormat;
+      }
+    },
+  );
+
+  it("follows a change of language at once - choosing one reloads nothing", async () => {
+    await boot();
+    const { Constant } = await import("./constants");
+    const { EMPIRE_OVERVIEW_EN } =
+      await import("@core/messages/empire-overview");
+    expect((window as any).ikaBoardNumberFormat).toEqual({
+      thousands: ",",
+      decimal: ".",
+    });
+    Constant.LanguageData.xx = {
+      ...EMPIRE_OVERVIEW_EN,
+      board_name: "Tổng quan đế chế",
+      thousandSeperator: ".",
+      decimalPoint: ",",
+    };
+    const select = document.querySelector<HTMLSelectElement>(
+      "#empire_languageChange",
+    )!;
+    select.insertAdjacentHTML("beforeend", '<option value="xx">xx</option>');
+    try {
+      select.value = "xx";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+
+      expect(document.querySelector(".empire_Menu .namebox")?.textContent).toBe(
+        "Tổng quan đế chế",
+      );
+      expect((window as any).ikaBoardNumberFormat).toEqual({
+        thousands: ".",
+        decimal: ",",
+      });
+    } finally {
+      delete (window as any).ikaBoardNumberFormat;
+    }
+  });
+
+  it("refuses to start, saying where to look, when jQuery is not there", async () => {
+    const page = window as unknown as Record<string, unknown>;
+    delete (globalThis as Record<string, unknown>).jQuery;
+    delete page.jQuery;
+    delete page.$;
+    await expect(import("./jquery")).rejects.toThrow(
+      "jQuery not found — check the @require lines in the userscript header",
+    );
+  });
+
+  it(
     "offers no Website or Report Bug button - both did nothing, Website " +
       "still pointing at the original's greasyfork page",
     async () => {

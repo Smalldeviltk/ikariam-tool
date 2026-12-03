@@ -15,7 +15,7 @@
  */
 
 import { writeToConsole } from "./logger";
-import { NOTIFICATION_PERMISSION } from "./messages";
+import { NOTIFICATION_PERMISSION } from "./messages/common";
 
 export type NotificationKind =
   | "buildFinished"

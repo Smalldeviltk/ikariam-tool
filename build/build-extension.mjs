@@ -27,6 +27,9 @@ import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
+// A TypeScript file, imported by Node itself: needs the Node in package.json's
+// "engines" (type stripping on by default from 22.18 / 23.6).
+import { EXTENSION_META } from "../src/core/messages/common.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(here, "..");
@@ -115,10 +118,9 @@ async function buildEntry({ name, input, version }, first) {
 export function extensionManifest() {
   return {
     manifest_version: 3,
-    name: "Ikariam Tools -VN-",
+    name: EXTENSION_META.name,
     version: versions.extension,
-    description:
-      "Empire overview plus automated shipments, wine distribution and building upgrades for Ikariam.",
+    description: EXTENSION_META.description,
     host_permissions: MATCHES,
     content_scripts: [
       {

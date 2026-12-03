@@ -24,7 +24,7 @@ import { modelCityName } from "@core/ikariam/model";
 import { SEL } from "@core/ikariam/selectors";
 import { logInfo } from "@core/logger";
 import { showToast } from "@core/ui/window";
-import { MISC } from "./messages";
+import { ERRORS, MISC } from "@core/messages/send-resources";
 import type { TownEntry } from "./types";
 
 /** How long to wait for a town switch before giving up. */
@@ -240,7 +240,7 @@ export function isTownSwitchInFlight(): boolean {
 export async function gotoTown(townNumber: number | string): Promise<void> {
   const target = getTownNameFromList(townNumber);
   if (!target) {
-    throw new Error(`No town at dropdown index ${townNumber}`);
+    throw new Error(ERRORS.noTownAtIndex(townNumber));
   }
   if (getCurrentTownName() === target) {
     forgetPendingSwitch();
@@ -273,8 +273,7 @@ export async function gotoTown(townNumber: number | string): Promise<void> {
       );
     }
     throw new TownSwitchPendingError(
-      `The switch to "${target}" did not land ` +
-        `(now in "${getCurrentTownName()}") - not sending it again`,
+      ERRORS.switchDidNotLand(target, getCurrentTownName()),
     );
   }
 
@@ -293,7 +292,7 @@ export async function gotoTown(townNumber: number | string): Promise<void> {
         : null;
   if (!route) {
     forgetPendingSwitch();
-    throw new Error(`No way to switch to "${target}" on this page`);
+    throw new Error(ERRORS.noWayToSwitch(target));
   }
   // With the server's answer (`watchTownSwitchResponses`), the log says what
   // happened to a switch that did not land.
@@ -504,32 +503,36 @@ function readSwitchAnswer(
   const askedFor = /(?:^|[?&])cityId=(\d+)/.exec(request)?.[1] ?? "?";
   const sentToken =
     /(?:^|[?&])actionRequest=([^&]*)/.exec(request)?.[1] ?? null;
-  let answer: string;
+  // Not JSON, or JSON that is not the usual response array.
+  const notAnArray = `not a response array: ${String(responseText).slice(0, 80)}`;
+  let answer = notAnArray;
   let reloads = false;
   let refused = false;
   try {
     const entries = JSON.parse(String(responseText)) as unknown;
-    if (!Array.isArray(entries)) throw new Error("not a response array");
-    const names = entries.map((entry) =>
-      Array.isArray(entry) ? String(entry[0]) : typeof entry,
-    );
-    const custom = entries.find(
-      (entry) => Array.isArray(entry) && entry[0] === "custom",
-    ) as unknown[] | undefined;
-    reloads = Array.isArray(custom?.[1]) && custom[1][0] === "reload";
-    const feedback = responseFeedback(entries);
-    refused = !reloads && feedback?.type === INVALID_ACTION_FEEDBACK_TYPE;
-    answer =
-      `[${names.join(", ")}]` +
-      (custom ? ` custom: ${JSON.stringify(custom[1])}` : " (no custom)") +
-      (feedback
-        ? ` feedback: type ${feedback.type} ` +
-          JSON.stringify(
-            (feedback.text ?? "").slice(0, SWITCH_FEEDBACK_MAX_CHARS),
-          )
-        : "");
+    // Anything else keeps `answer` as it is.
+    if (Array.isArray(entries)) {
+      const names = entries.map((entry) =>
+        Array.isArray(entry) ? String(entry[0]) : typeof entry,
+      );
+      const custom = entries.find(
+        (entry) => Array.isArray(entry) && entry[0] === "custom",
+      ) as unknown[] | undefined;
+      reloads = Array.isArray(custom?.[1]) && custom[1][0] === "reload";
+      const feedback = responseFeedback(entries);
+      refused = !reloads && feedback?.type === INVALID_ACTION_FEEDBACK_TYPE;
+      answer =
+        `[${names.join(", ")}]` +
+        (custom ? ` custom: ${JSON.stringify(custom[1])}` : " (no custom)") +
+        (feedback
+          ? ` feedback: type ${feedback.type} ` +
+            JSON.stringify(
+              (feedback.text ?? "").slice(0, SWITCH_FEEDBACK_MAX_CHARS),
+            )
+          : "");
+    }
   } catch {
-    answer = `not a response array: ${String(responseText).slice(0, 80)}`;
+    answer = notAnArray;
   }
   const tags =
     ` (sent ${tokenTag(sentToken) ?? "no token"}, ` +
@@ -621,13 +624,13 @@ export async function openShipmentForm(
 ): Promise<void> {
   const cityId = townCityId(destination);
   if (cityId === null) {
-    throw new Error(`No city id for the town at dropdown index ${destination}`);
+    throw new Error(ERRORS.noCityIdAtIndex(destination));
   }
   const ajaxHandlerCall = (
     pageWindow as { ajaxHandlerCall?: (url: string) => void }
   ).ajaxHandlerCall;
   if (typeof ajaxHandlerCall !== "function") {
-    throw new Error("The game's ajaxHandlerCall is not on this page");
+    throw new Error(ERRORS.noAjaxHandlerCall);
   }
   ajaxHandlerCall(`?view=transport&destinationCityId=${cityId}`);
   await waitForElement(SEL.shipmentDestination(cityId), {

@@ -46,6 +46,7 @@ import {
   storedFortressTowns,
 } from "../features/pirate";
 import {
+  AUTO_WINE,
   BUILD_DIALOG,
   BUTTON,
   CRAWL_DIALOG,
@@ -57,9 +58,14 @@ import {
   SEND_DIALOG,
   WINE_DIALOG,
   WINE_PREVIEW,
-} from "../messages";
+} from "@core/messages/send-resources";
 import { CRAWL_BOX_CLASS } from "../diagnostics";
-import { getState, loadReceivers, loadSenders } from "../state";
+import {
+  AUTO_WINE_LABEL,
+  getState,
+  loadReceivers,
+  loadSenders,
+} from "../state";
 import { RESOURCE_OPTIONS, resourceLabel } from "../types";
 import { action, moveButtons } from "./actions";
 
@@ -107,6 +113,14 @@ function townOptions(): string {
     .join("");
 }
 
+/**
+ * A shipment's label as the table shows it: Auto Wine's stored mark by its
+ * name in the messages, any other label as stored.
+ */
+function shipmentLabelText(label: string | undefined): string {
+  return label === AUTO_WINE_LABEL ? AUTO_WINE.queueLabel : (label ?? "");
+}
+
 export function renderResourceTable(): void {
   const shipments = getState().queue.listOfType("sendResource");
   const rows = shipments
@@ -116,7 +130,7 @@ export function renderResourceTable(): void {
         <td>${escapeHtml(getTownNameFromList(task.data.destination))}</td>
         <td>${escapeHtml(resourceLabel(task.data.resource))}</td>
         <td>${task.data.amount}</td>
-        <td>${escapeHtml(task.data.label ?? "")}</td>
+        <td>${escapeHtml(shipmentLabelText(task.data.label))}</td>
         <td>${moveButtons(
           { up: "send.moveUp", down: "send.moveDown" },
           { "ika-task": task.id },

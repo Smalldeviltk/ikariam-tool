@@ -25,7 +25,7 @@
 import { pageWindow } from "./ikariam/globals";
 import { writeToConsole } from "./logger";
 import { errorMessage } from "./format";
-import { BUGS_NONE_RECORDED } from "./messages";
+import { BUGS_NONE_RECORDED, CORE_ERRORS } from "./messages/common";
 
 /** Where recorded bugs are kept. */
 export const BUG_REPORT_STORAGE_KEY = "ikaBugReports";
@@ -280,7 +280,7 @@ export function reportSelectorMiss(
 ): void {
   reportBug(
     "selector-miss",
-    new Error(`No match for selector: ${selector}`),
+    new Error(CORE_ERRORS.selectorMiss(selector)),
     extra,
   );
 }

@@ -24,7 +24,7 @@ import {
   WINDOW_CLOSE_TITLE,
   WINDOW_COLLAPSE_TITLE,
   WINDOW_EXPAND_TITLE,
-} from "@core/messages";
+} from "@core/messages/common";
 import type { Store } from "@core/storage";
 
 /** Where the window was left. Stored so it stays put across page loads. */

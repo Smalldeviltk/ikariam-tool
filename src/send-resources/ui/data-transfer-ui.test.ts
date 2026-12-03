@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { exportData } from "@core/data-transfer";
-import { IMPORT_ERRORS } from "@core/messages";
+import { IMPORT_ERRORS } from "@core/messages/common";
 import {
   BOARD_DATA_IMPORTED_EVENT,
   BOARD_DATA_IMPORTED_KEY,
 } from "@core/storage";
-import { DATA_TRANSFER } from "../messages";
+import { DATA_TRANSFER } from "@core/messages/send-resources";
 import { initState } from "../state";
 import {
   exportDataToFile,

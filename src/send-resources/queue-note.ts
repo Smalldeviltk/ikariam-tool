@@ -42,7 +42,7 @@ import { readAvatarNotes, saveAvatarNotes } from "@core/ikariam/http";
 import { logInfo } from "@core/logger";
 import type { Task } from "@core/task-queue";
 import { showToast } from "@core/ui/window";
-import { QUEUE_NOTE } from "./messages";
+import { QUEUE_NOTE } from "@core/messages/send-resources";
 import {
   getTownCount,
   getTownNameFromList,
@@ -784,7 +784,7 @@ async function readForExchange(
   if (fingerprint === null) {
     return {
       kind: "stopped",
-      result: { status: "failed", reason: "the town list is not readable" },
+      result: { status: "failed", reason: QUEUE_NOTE.townListUnreadable },
     };
   }
   let text: string;

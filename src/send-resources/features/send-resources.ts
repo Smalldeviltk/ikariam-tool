@@ -39,7 +39,7 @@ import {
   recordWineAtSea,
   routeSeconds,
 } from "../state";
-import { TRANSFER_STATUS } from "../messages";
+import { TASK_FAILED, TRANSFER_STATUS } from "@core/messages/send-resources";
 import { describeTask } from "../ui/queue-view";
 import type { ResourceId } from "../types";
 
@@ -133,7 +133,7 @@ export async function handleSendResource(
   const { origin, destination, resource, amount, reserve, label } = task.data;
 
   if (origin === destination) {
-    return { status: "failed", reason: "Source and destination are the same" };
+    return { status: "failed", reason: TASK_FAILED.sameTown };
   }
   if (amount <= 0) return { status: "done" };
 

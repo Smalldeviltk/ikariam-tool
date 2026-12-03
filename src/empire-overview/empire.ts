@@ -4,11 +4,14 @@
  * the type annotations are new. Fixes to genuine bugs found during the port are
  * marked inline with a comment explaining the original behaviour.
  */
-import { readAccountName } from "@core/ikariam/globals";
+import {
+  publishBoardNumberFormat,
+  readAccountName,
+} from "@core/ikariam/globals";
 import { empireKeyPrefix } from "@core/storage";
 import $ from "./jquery";
 import { Constant } from "./constants";
-import { Utils } from "./utils";
+import { languageText, Utils } from "./utils";
 import { database } from "./database";
 import { debug, log, timing } from "./debug";
 import { ikariam } from "./game-api";
@@ -27,6 +30,24 @@ import { render } from "./render";
 export const accountName = readAccountName();
 
 export const EMPIRE_STORAGE_PREFIX = empireKeyPrefix(accountName);
+
+/**
+ * Added (not in the original): once the settings have loaded, what was drawn
+ * before them — the menu entry, which `debug.ts` adds while the bundle is
+ * still loading — is put in the language chosen, and the separators the board
+ * writes its numbers in are published for Send Resources (Auto Wine reads the
+ * board's figures). Again whenever the language is changed: that does not
+ * reload the page (`render.ts`'s `#empire_languageChange` handler).
+ */
+export function applyLoadedLanguage(): void {
+  const text = languageText();
+  $(".empire_Menu .namebox").text(text.board_name);
+  publishBoardNumberFormat({
+    thousands: text.thousandSeperator,
+    decimal: text.decimalPoint,
+  });
+}
+
 export const empire: any = {
   version: 1.1831,
   logger: null,
@@ -88,6 +109,7 @@ export const empire: any = {
     ikariam.Init();
     render.Init();
     database.Init();
+    applyLoadedLanguage();
   },
 
   // REMOVED (not in the original): `CheckForUpdates`, with its Settings

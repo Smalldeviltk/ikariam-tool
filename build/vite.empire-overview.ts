@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import monkey from "vite-plugin-monkey";
+import { SCRIPT_META } from "../src/core/messages/empire-overview.ts";
 import {
   alias,
   excludeBoard,
@@ -54,11 +55,10 @@ export default defineConfig({
     monkey({
       entry: "src/empire-overview/main.ts",
       userscript: {
-        name: "Ikariam Empire Overview -VN-",
+        name: SCRIPT_META.name,
         namespace: "Smalldevil",
         version: VERSION,
-        description:
-          "Empire-wide overview of towns, resources, army, buildings and research. Adapted from Empire Overview for the -VN- alliance.",
+        description: SCRIPT_META.description,
         author: "Smalldevil",
         license: "GPL version 3 or any later version",
         include: includeServers,

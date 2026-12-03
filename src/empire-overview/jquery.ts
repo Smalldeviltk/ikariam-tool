@@ -29,15 +29,14 @@
  *
  * `jQuery` is already declared globally by `@types/jquery`, so it is fully typed.
  */
+import { BOARD_ERRORS } from "@core/messages/empire-overview";
 import { installJQueryCompat } from "./jquery-compat";
 
 const jq: JQueryStatic =
   typeof jQuery !== "undefined" ? jQuery : (window as any).jQuery;
 
 if (!jq) {
-  throw new Error(
-    "jQuery not found — check the @require lines in the userscript header",
-  );
+  throw new Error(BOARD_ERRORS.noJQuery);
 }
 
 /**

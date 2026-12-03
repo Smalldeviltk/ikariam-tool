@@ -7,24 +7,50 @@
  * step for step so output does not shift by a single character.
  */
 
-import { TIME_FINISHED } from "./messages";
+import {
+  NUMBER_FORMAT,
+  TIME_FINISHED,
+  TIME_UNIT_LABELS,
+} from "./messages/common";
 
 export const MS_PER_SECOND = 1000;
 export const MS_PER_HOUR = 3_600_000;
 export const MS_PER_DAY = 86_400_000;
 export const SECONDS_PER_HOUR = 3600;
 
-const TIME_FACTORS: ReadonlyArray<readonly [suffix: string, seconds: number]> =
+type TimeUnit = keyof typeof TIME_UNIT_LABELS;
+
+/** Seconds in each unit, longest first: the order a duration is written in. */
+const UNIT_SECONDS: ReadonlyArray<readonly [unit: TimeUnit, seconds: number]> =
   [
     // The game's year is 365 days and its month 30 (measured 01/10 against
     // the building help pages); the month was 2520000 s, about 29.17 days.
-    ["Y", 31536000],
-    ["M", 2592000],
-    ["D", 86400],
-    ["h", 3600],
-    ["m", 60],
-    ["s", 1],
+    ["year", 31536000],
+    ["month", 2592000],
+    ["day", 86400],
+    ["hour", 3600],
+    ["minute", 60],
+    ["second", 1],
   ];
+
+/**
+ * The letters the GAME prints after each unit (`"1h 22m 5s"`, `"2D 3h"`),
+ * for `parseDurationSeconds`. The game's text, not ours: kept here, apart
+ * from `TIME_UNIT_LABELS` (what this tool prints), so translating the
+ * tool's labels cannot change what it reads off the game's page.
+ */
+const GAME_TIME_SUFFIXES: ReadonlyMap<string, TimeUnit> = new Map([
+  ["Y", "year"],
+  ["M", "month"],
+  ["D", "day"],
+  ["h", "hour"],
+  ["m", "minute"],
+  ["s", "second"],
+]);
+
+function secondsIn(unit: TimeUnit): number {
+  return UNIT_SECONDS.find(([name]) => name === unit)![1];
+}
 
 /**
  * Format a duration in milliseconds as `"2D 5h"`.
@@ -43,7 +69,8 @@ export function formatTimeLengthToStr(
   let precisionLeft = precision;
   let out = "";
 
-  for (const [suffix, factor] of TIME_FACTORS) {
+  for (const [unit, factor] of UNIT_SECONDS) {
+    const suffix = TIME_UNIT_LABELS[unit];
     const units = Math.floor(remaining / factor);
     if (Number.isNaN(units)) return out;
     if (precisionLeft > 0 && (units > 0 || out !== "")) {
@@ -58,8 +85,8 @@ export function formatTimeLengthToStr(
 
 /**
  * Read a duration as the game prints it — `"1h 22m 5s"`, `"2D 3h"`, `"45m"` —
- * into seconds, with the same units as `formatTimeLengthToStr` (`M` is a
- * month, `m` a minute). `null` when the text holds no duration or a unit
+ * into seconds, by the game's own unit letters (`GAME_TIME_SUFFIXES`: `M`
+ * is a month, `m` a minute), never by the labels this tool prints. `null` when the text holds no duration or a unit
  * this does not know (another language's units, say): a wrong figure is
  * worse than none.
  */
@@ -71,9 +98,9 @@ export function parseDurationSeconds(
   let seconds = 0;
   for (const token of tokens) {
     const [, digits, suffix] = token.match(/(\d+)\s*([A-Za-z]+)/)!;
-    const factor = TIME_FACTORS.find(([unit]) => unit === suffix)?.[1];
-    if (factor === undefined) return null;
-    seconds += Number(digits) * factor;
+    const unit = GAME_TIME_SUFFIXES.get(suffix);
+    if (unit === undefined) return null;
+    seconds += Number(digits) * secondsIn(unit);
   }
   return seconds;
 }
@@ -90,8 +117,8 @@ export function formatNumToStr(
   precision?: number,
 ): string | number {
   const factor = precision ? Number("10e" + (precision - 1)) : 1;
-  const thousandsSep = ",";
-  const decimalSep = ".";
+  const thousandsSep = NUMBER_FORMAT.thousandsSeparator;
+  const decimalSep = NUMBER_FORMAT.decimalSeparator;
 
   if (!Number.isFinite(inputNum)) return "∞";
 
@@ -122,7 +149,7 @@ export function formatNumToStr(
  * for 0); this is the plain version the newer tables use.
  */
 export function formatInteger(value: number): string {
-  return Math.round(value).toLocaleString("en-US");
+  return Math.round(value).toLocaleString(NUMBER_FORMAT.locale);
 }
 
 /** A sort key: strings compare case-insensitively, everything else as is. */
@@ -186,6 +213,24 @@ export function parseGameNumber(
   const parsed = parseFloat(clean);
   if (!Number.isFinite(parsed)) return null;
   return /k$/i.test(clean) ? Math.round(parsed * 1000) : parsed;
+}
+
+/**
+ * A number the Empire Overview board printed, in the separators it published
+ * (`readBoardNumberFormat`): `"12.345,6"` with `{ thousands: ".", decimal:
+ * "," }` is `12345.6`. Without a format it is read as the game's
+ * (`parseGameNumber`), which is also what the board's English separators give.
+ */
+export function parseNumberInFormat(
+  text: string | null | undefined,
+  format: { thousands: string; decimal: string } | null,
+): number | null {
+  if (text === null || text === undefined) return null;
+  if (!format) return parseGameNumber(text);
+  let clean = format.thousands ? text.split(format.thousands).join("") : text;
+  if (format.decimal && format.decimal !== ".")
+    clean = clean.split(format.decimal).join(".");
+  return parseGameNumber(clean);
 }
 
 /** The message of anything thrown, for a log line. */

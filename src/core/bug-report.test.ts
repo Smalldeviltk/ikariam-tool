@@ -50,7 +50,7 @@ describe("recording", () => {
 
   it("reportSelectorMiss names the selector", () => {
     reportSelectorMiss("#js_cityBread");
-    expect(getBugs()[0].message).toContain("#js_cityBread");
+    expect(getBugs()[0].message).toBe("No match for selector: #js_cityBread");
   });
 });
 

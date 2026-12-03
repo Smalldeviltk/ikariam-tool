@@ -112,6 +112,22 @@ describe("readWineBoard", () => {
     });
   });
 
+  it("reads the figures in the separators the board published", () => {
+    document.body.innerHTML = renderBoard([
+      boardRow("Athens", "32.495", "-1.525"),
+    ]);
+    (window as any).ikaBoardNumberFormat = { thousands: ".", decimal: "," };
+    try {
+      expect(readWineBoard().get("Athens")).toEqual({
+        stock: 32495,
+        consume: 1525,
+        production: 0,
+      });
+    } finally {
+      delete (window as any).ikaBoardNumberFormat;
+    }
+  });
+
   it("normalises the negative consumption the board renders", () => {
     expect(readWineBoard().get("Athens")!.consume).toBeGreaterThan(0);
   });

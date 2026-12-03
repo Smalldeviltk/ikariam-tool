@@ -8,7 +8,7 @@ import $, { isChrome } from "./jquery";
 import { Constant } from "./constants";
 import { languageText, Utils } from "./utils";
 import { database } from "./database";
-import { empire } from "./empire";
+import { applyLoadedLanguage, empire } from "./empire";
 import { events } from "./events";
 import { ikariam } from "./game-api";
 import {
@@ -1872,9 +1872,19 @@ export const render: any = {
       '<div class="buttons">' +
       '<button data-tooltip="' +
       Constant.LanguageData[lang].reset +
-      '" id="empire_Reset_Button">Reset</button>' +
-      '<button data-tooltip="Check All" id="empire_CheckAll_Button">Check All</button>' +
-      '<button data-tooltip="Check" id="empire_Check_Button">Check</button>' +
+      '" id="empire_Reset_Button">' +
+      Constant.LanguageData[lang].reset_button +
+      "</button>" +
+      '<button data-tooltip="' +
+      Constant.LanguageData[lang].check_all +
+      '" id="empire_CheckAll_Button">' +
+      Constant.LanguageData[lang].check_all +
+      "</button>" +
+      '<button data-tooltip="' +
+      Constant.LanguageData[lang].check +
+      '" id="empire_Check_Button">' +
+      Constant.LanguageData[lang].check +
+      "</button>" +
       '<button data-tooltip="' +
       Constant.LanguageData[lang].save_settings +
       '" id="empire_Save_Button" onclick="ajaxHandlerCall(\'?view=city&oldBackgroundView\')">' +
@@ -2069,6 +2079,10 @@ export const render: any = {
       })
       .on("change", "#empire_languageChange", function () {
         database.settings.languageChange.value = this.value;
+        // Added (not in the original): the change reloads nothing, so the
+        // menu entry and the separators published for Send Resources follow
+        // it now.
+        applyLoadedLanguage();
       })
       // REMOVED (not in the original): the Website and Report Bug buttons.
       // The original had both disabled, so they did nothing here either, and
@@ -2494,6 +2508,7 @@ export const render: any = {
         Constant.LanguageData[lang].marble_,
         Constant.LanguageData[lang].crystal_,
         Constant.LanguageData[lang].sulphur_,
+        // A storage key, not a message: the value is the game's own heading.
         database.getGlobalData.getLocalisedString("Current form"),
       ]);
     }

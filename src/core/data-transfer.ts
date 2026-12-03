@@ -40,7 +40,7 @@ import {
 } from "./ikariam/http";
 import { LOGGER_STORAGE_KEY } from "./logger";
 import { NOTIFICATION_SETTINGS_KEY, NOTIFIED_KEY } from "./notifications";
-import { IMPORT_ERRORS, IMPORT_NOTES, IMPORT_SUMMARY } from "./messages";
+import { IMPORT_ERRORS, IMPORT_NOTES, IMPORT_SUMMARY } from "./messages/common";
 import {
   BOARD_DATA_IMPORTED_KEY,
   EMPIRE_KEY_PATTERN,

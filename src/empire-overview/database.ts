@@ -163,6 +163,7 @@ export const database: any = {
         // Fixed: read only once it is known to be an object. A missing or
         // broken entry threw here, in `Init`, and the board never started.
         if (globalData && typeof globalData == "object") {
+          // The game's English name, a key of `Constant.GovernmentData`.
           if (globalData.governmentType === "")
             globalData.governmentType = "Ikacracy";
           $.mergeValues(this._globalData, globalData);

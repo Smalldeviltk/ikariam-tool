@@ -23,7 +23,7 @@ import { qs, qsa } from "@core/dom";
 import { logInfo } from "@core/logger";
 import { showToast } from "@core/ui/window";
 import { CrawlStopped } from "../diagnostics";
-import { BUILDING_CRAWL } from "../messages";
+import { BUILDING_CRAWL } from "@core/messages/send-resources";
 import { downloadJson } from "../ui/data-transfer-ui";
 
 const HELP_DIALOG_SELECTOR = "#buildingDetail";

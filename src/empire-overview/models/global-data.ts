@@ -15,6 +15,8 @@ export function GlobalData() {
     topics: {},
     lastUpdate: 0,
   };
+  // The game's English name for it, a key of `Constant.GovernmentData` —
+  // the game's text, not a message to translate.
   this.governmentType = "Ikacracy";
   this.fleetMovements = [];
   this.militaryMovements = [];

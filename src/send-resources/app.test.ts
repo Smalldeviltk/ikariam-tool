@@ -9,7 +9,11 @@ import {
   setFlag,
 } from "./state";
 import type { CrawlError } from "./diagnostics";
-import { AUTO_WINE, QUEUE_RUNNER, SEND_DIALOG } from "./messages";
+import {
+  AUTO_WINE,
+  QUEUE_RUNNER,
+  SEND_DIALOG,
+} from "@core/messages/send-resources";
 
 // Silence the logger, but keep its other exports (its storage key is read by
 // the data export).
@@ -225,7 +229,7 @@ function saveOneUpgrade(townName = "W-Athens"): void {
   );
 }
 
-describe("the two Start Timer buttons share one runner", () => {
+describe("Start Transport and Start Build share one runner", () => {
   it(
     "Transport's Stop no longer stops Auto Build — it called `runner.stop()` " +
       "unconditionally, leaving the Build button reading 'Stop Timer' over a " +
@@ -319,7 +323,7 @@ describe("the two Start Timer buttons share one runner", () => {
   );
 });
 
-describe("Build's Start Timer with nothing to build", () => {
+describe("Start Build with nothing to build", () => {
   beforeEach(() => {
     showToast.mockClear();
     // An odd minute keeps the keep-alive reload out of these tests.
@@ -341,9 +345,11 @@ describe("Build's Start Timer with nothing to build", () => {
 
       expect(isFlagTrue(FLAG.isAutoBuildStart)).toBe(false);
       expect(document.querySelector("#btnStartAutoBuild")!.textContent).toBe(
-        "Start Timer",
+        "Start Build",
       );
       expect(String(showToast.mock.calls[0][0])).toContain("Nothing to build");
+      // Points at the button by its name; it said "start the timer" before.
+      expect(String(showToast.mock.calls[0][0])).toContain("press Start Build");
       expect(timers()).toBe(RUNNING);
       expect(
         getState()
@@ -395,15 +401,25 @@ describe("Build's Start Timer with nothing to build", () => {
     expect(String(showToast.mock.calls[0][0])).toContain("Nothing to build");
   });
 
-  it("with an upgrade saved, starts as before", async () => {
+  it("with an upgrade saved, starts as before and queues that upgrade", async () => {
     saveOneUpgrade();
     await startWith({ transport: true });
 
     await actions["build.toggleTimer"](document.body);
 
+    expect(
+      getState()
+        .queue.listOfType("upgradeBuilding")
+        .map((task) => task.data),
+    ).toEqual([
+      expect.objectContaining({
+        townName: "W-Athens",
+        positionId: "js_CityPosition4Link",
+      }),
+    ]);
     expect(isFlagTrue(FLAG.isAutoBuildStart)).toBe(true);
     expect(document.querySelector("#btnStartAutoBuild")!.textContent).toBe(
-      "Stop Timer",
+      "Stop Build",
     );
     expect(showToast).not.toHaveBeenCalled();
   });
@@ -688,6 +704,14 @@ describe("the Transport settings dialog", () => {
       expect(document.querySelectorAll("#resourceTableBody > tr")).toHaveLength(
         4,
       );
+      // Auto Wine's row names it by the messages' label, not its stored mark.
+      expect(
+        [
+          ...document.querySelectorAll<HTMLTableRowElement>(
+            "#resourceTableBody > tr",
+          ),
+        ].map((row) => row.cells[4].textContent),
+      ).toContain("Auto Wine");
       const clearAll = document.querySelector<HTMLElement>(
         '#transporterSendForm [data-ika-action="send.clearAll"]',
       )!;
@@ -979,7 +1003,7 @@ describe("Auto Wine", () => {
       expect(state.isAutoStart()).toBe(true);
       expect(timers()).toBe(RUNNING);
       expect(document.querySelector("#btnStartScript")!.textContent).toBe(
-        "Stop Timer",
+        "Stop Transport",
       );
     },
   );
@@ -1180,7 +1204,7 @@ describe("Auto Wine", () => {
   });
 
   it(
-    "the settings dialog's Save also queues the run, and leaves Start Timer " +
+    "the settings dialog's Save also queues the run, and leaves Start Transport " +
       "to the player",
     async () => {
       const state = await startWithSource();
@@ -1453,14 +1477,19 @@ describe("Auto Wine", () => {
       await actions["wine.settings"](document.body);
       delete window.ikariam;
 
-      expect(
-        document.querySelector('[data-ika-action="wine.import"]')?.textContent,
-      ).toBe("Import");
+      const importButton = document.querySelector(
+        '[data-ika-action="wine.import"]',
+      );
+      expect(importButton?.textContent).toBe("Import");
+      // Names the button it presses, not a timer the panel no longer shows.
+      expect(importButton?.getAttribute("title")).toContain(
+        "press Start Transport for you",
+      );
     });
 
     it(
-      "queues the file's shipments from the ticked source and switches " +
-        "Transport's timer on",
+      "queues the file's shipments from the ticked source and starts " +
+        "Transport, and says so by the button's name",
       async () => {
         const state = await startWithSource();
         const picker = pickFile(transportFile("tester"));
@@ -1478,6 +1507,13 @@ describe("Auto Wine", () => {
         ).toBe(1000);
         expect(scanBuildings).not.toHaveBeenCalled();
         expect(state.isAutoStart()).toBe(true);
+        expect(
+          showToast.mock.calls.some(([text]) =>
+            String(text).includes(
+              "Transport is running (Stop Transport stops it).",
+            ),
+          ),
+        ).toBe(true);
       },
     );
 
@@ -2015,7 +2051,7 @@ describe("the Crawl dialog", () => {
         document.querySelector('[data-ika-action="crawl.open"]')?.textContent,
       ).toBe("Crawl");
       // Every crawl the messages declare, so a new one is covered too.
-      const { CRAWL_DIALOG } = await import("./messages");
+      const { CRAWL_DIALOG } = await import("@core/messages/send-resources");
       const kinds = Object.keys(CRAWL_DIALOG.kinds);
       expect(kinds).toEqual([
         "building",
@@ -3934,7 +3970,7 @@ describe("Auto Build after the queue runs dry", () => {
       const state = await appState();
       expect(state.isFlagTrue(state.FLAG.isAutoBuildStart)).toBe(false);
       expect(document.querySelector("#btnStartAutoBuild")!.textContent).toBe(
-        "Start Timer",
+        "Start Build",
       );
 
       await reloadPage();
@@ -4011,110 +4047,27 @@ describe("Auto Build after the queue runs dry", () => {
   );
 
   it(
-    "Build's Start runs one lap of upgrades without Build's timer, then " +
-      "stops",
+    "has no one-lap Start any more: a run of it left in this tab's storage " +
+      "starts nothing on the next load",
     async () => {
-      // A town the dropdown does not have: the task runs, fails and is dropped.
-      saveAutoBuild([
-        {
-          accountName: "tester",
-          townList: [
-            {
-              townName: "Nowhere",
-              queue: [
-                {
-                  positionId: "js_CityPosition4Link",
-                  buildingName: "Warehouse 3",
-                },
-              ],
-            },
-          ],
+      getState().queue.push({
+        type: "upgradeBuilding",
+        data: {
+          townName: "W-Athens",
+          positionId: "js_CityPosition5Link",
+          buildingName: "Warehouse 26",
         },
-      ]);
+      });
+      sessionStorage.setItem("ika_oneOffRunTypes", '["upgradeBuilding"]');
       installCityLink();
-      await startWith({});
+      try {
+        await startWith({});
 
-      await actions["build.startNow"](document.body);
-      expect(timers()).toBe(RUNNING);
-      await vi.advanceTimersByTimeAsync(3_000);
-
-      const state = await appState();
-      expect(state.getState().queue.listOfType("upgradeBuilding")).toEqual([]);
-      expect(state.isFlagTrue(state.FLAG.isAutoBuildStart)).toBe(false);
-      expect(timers()).toBe(IDLE);
-    },
-  );
-
-  it("Build's Start lifts Pirate's captcha hold", async () => {
-    localStorage.setItem(
-      "testerikaPirateRun",
-      JSON.stringify({
-        running: false,
-        nextAt: 0,
-        failingSince: null,
-        captchaPending: true,
-      }),
-    );
-    saveAutoBuild([
-      {
-        accountName: "tester",
-        townList: [
-          {
-            townName: "Nowhere",
-            queue: [
-              {
-                positionId: "js_CityPosition4Link",
-                buildingName: "Warehouse 3",
-              },
-            ],
-          },
-        ],
-      },
-    ]);
-    installCityLink();
-    await startWith({});
-    const pirate = await import("./features/pirate");
-    expect(pirate.isPirateCaptchaPending()).toBe(true);
-
-    await actions["build.startNow"](document.body);
-
-    expect(pirate.isPirateCaptchaPending()).toBe(false);
-  });
-
-  it(
-    "REGRESSION: Build's Start carries its lap across a page load - every " +
-      "town switch reloads the page, and the run was held in memory only, " +
-      "so the lap ended at its first switch with its upgrades left queued",
-    async () => {
-      saveAutoBuild([
-        {
-          accountName: "tester",
-          townList: ["Nowhere-1", "Nowhere-2"].map((townName) => ({
-            townName,
-            queue: [
-              {
-                positionId: "js_CityPosition4Link",
-                buildingName: "Warehouse 3",
-              },
-            ],
-          })),
-        },
-      ]);
-      installCityLink();
-      await startWith({});
-      await actions["build.startNow"](document.body);
-      expect(timers()).toBe(RUNNING);
-
-      // A town switch: the page loads again, Build's timer still off.
-      await startWith({});
-
-      expect(timers()).toBe(RUNNING);
-      // The lap still drains and ends the run.
-      await vi.advanceTimersByTimeAsync(5_000);
-      const state = await appState();
-      expect(state.getState().queue.listOfType("upgradeBuilding")).toEqual([]);
-      expect(timers()).toBe(IDLE);
-      expect(sessionStorage.getItem("ika_oneOffRunTypes")).toBeNull();
+        expect(actions["build.startNow"]).toBeUndefined();
+        expect(timers()).toBe(IDLE);
+      } finally {
+        sessionStorage.removeItem("ika_oneOffRunTypes");
+      }
     },
   );
 
@@ -4160,6 +4113,14 @@ describe("Auto Build after the queue runs dry", () => {
 });
 
 describe("startup", () => {
+  it("says what to call first when the state is read before it is made", async () => {
+    vi.resetModules();
+    const { getState } = await import("./state");
+    expect(() => getState()).toThrow(
+      "State not initialised — call initState first",
+    );
+  });
+
   it("leaves the runner alone when neither switch is on", async () => {
     await startWith({});
     expect(timers()).toBe(IDLE);
@@ -5241,7 +5202,7 @@ describe("Pirate", () => {
       );
     }
 
-    it("Transport's Start Timer: the hold goes and the runner runs", async () => {
+    it("Start Transport: the hold goes and the runner runs", async () => {
       vi.useFakeTimers({ now: new Date("2026-09-26T10:01:00Z") });
       let reloads = 0;
       document.body.insertAdjacentHTML(
@@ -5269,7 +5230,7 @@ describe("Pirate", () => {
       );
     });
 
-    it("Build's Start Timer", async () => {
+    it("Start Build", async () => {
       holdForCaptcha();
       saveOneUpgrade();
       await startWith({});
@@ -5467,23 +5428,7 @@ describe("the notepad sync and the runner", () => {
     "the runner marks the account busy while it is on a task, and clears " +
       "the mark when the task is over",
     async () => {
-      // A town the dropdown does not have: the task runs and is dropped.
-      saveAutoBuild([
-        {
-          accountName: "tester",
-          townList: [
-            {
-              townName: "Nowhere",
-              queue: [
-                {
-                  positionId: "js_CityPosition4Link",
-                  buildingName: "Warehouse 3",
-                },
-              ],
-            },
-          ],
-        },
-      ]);
+      saveOneUpgrade();
       document.body.insertAdjacentHTML(
         "beforeend",
         `<div id="js_cityLink"><a href="#"></a></div>`,
@@ -5494,7 +5439,7 @@ describe("the notepad sync and the runner", () => {
       await startWith({});
       const writes = vi.spyOn(localStorage, "setItem");
       try {
-        await actions["build.startNow"](document.body);
+        await actions["build.toggleTimer"](document.body);
         await vi.advanceTimersByTimeAsync(3_000);
 
         expect(
@@ -5621,4 +5566,237 @@ describe("the notepad sync and the runner", () => {
       }
     },
   );
+});
+
+describe("every word the panel and its dialogs show comes from src/core/messages", () => {
+  /**
+   * Put before every string of the two messages modules, and before what
+   * each message function returns. A word on screen without it was written
+   * into the code rather than taken from the messages.
+   */
+  const MARK = "⟦";
+
+  /**
+   * A message with markup is marked in each run of text between its tags; so
+   * is one with a bare `>` ("Help > building details"), which the parser may
+   * split there.
+   */
+  function markText(message: string): string {
+    if (!/[<>]/.test(message)) return MARK + message;
+    return message.replace(/(^|>)([^<>]+)/g, (_, tag: string, run: string) =>
+      run.trim() ? tag + MARK + run : tag + run,
+    );
+  }
+
+  function markAll(value: unknown, key = ""): unknown {
+    // A locale and separators: `toLocaleString` refuses a marked locale.
+    if (key === "NUMBER_FORMAT") return value;
+    if (typeof value === "string") return markText(value);
+    if (typeof value === "function") {
+      return (...args: unknown[]) => {
+        const out = (value as (...a: unknown[]) => unknown)(...args);
+        return typeof out === "string" ? markText(out) : out;
+      };
+    }
+    if (Array.isArray(value)) return value.map((item) => markAll(item));
+    if (value && typeof value === "object") {
+      return Object.fromEntries(
+        Object.entries(value).map(([k, v]) => [k, markAll(v, k)]),
+      );
+    }
+    return value;
+  }
+
+  /**
+   * The game's own words in these fixtures: town and building names, a
+   * building numbered in a queue ("1.Warehouse 26").
+   */
+  const GAME_WORDS =
+    /^(\d+\.\s*)?(W-Athens|M-Corinth|tester|Warehouse \d+|Academy \d+)$/;
+
+  function unmarkedWords(roots: Element[]): string[] {
+    const found: string[] = [];
+    const check = (text: string | null) => {
+      const words = (text ?? "").trim();
+      if (!/[A-Za-z]{2,}/.test(words)) return;
+      if (words.includes(MARK) || GAME_WORDS.test(words)) return;
+      found.push(words);
+    };
+    for (const root of roots) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        // Styles are not words; the log is English on purpose.
+        if (node.parentElement?.closest("style, script, #txtLogger")) continue;
+        check(node.textContent);
+      }
+      for (const element of root.querySelectorAll(
+        "[title], [placeholder], [data-tooltip]",
+      )) {
+        for (const name of ["title", "placeholder", "data-tooltip"])
+          if (element.hasAttribute(name)) check(element.getAttribute(name));
+      }
+    }
+    return [...new Set(found)];
+  }
+
+  const DROPDOWN =
+    `<div id="dropDown_js_citySelectContainer"><div class="bg"><ul>` +
+    `<li selectvalue="297034" class="ownCity"><a title="W-Athens"> W-Athens</a></li>` +
+    `<li selectvalue="297035" class="ownCity"><a title="M-Corinth"> M-Corinth</a></li>` +
+    `</ul></div></div>`;
+
+  /** Popups as the game draws them, the title in it too; their ids. */
+  function drawPopups(): string[] {
+    const ids: string[] = [];
+    Object.assign(window, {
+      ikariam: {
+        createPopup: (id: string, title: string, html: string) => {
+          ids.push(id);
+          document.body.insertAdjacentHTML(
+            "beforeend",
+            `<div id="${id}"><span class="popupTitle">${title}</span>${html}</div>`,
+          );
+        },
+      },
+    });
+    return ids;
+  }
+
+  beforeEach(() => {
+    vi.doMock("@core/messages/common", async (importOriginal) =>
+      markAll(await importOriginal()),
+    );
+    vi.doMock("@core/messages/send-resources", async (importOriginal) =>
+      markAll(await importOriginal()),
+    );
+    // The modules mocked at the top of this file with their real module
+    // inside are built once and kept across `vi.resetModules()`: run after
+    // other tests, they would still hold the unmarked messages. Registered
+    // again here, with the same factories, they are built on the marked ones.
+    vi.doMock("@core/ui/window", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("@core/ui/window")>()),
+      showToast,
+    }));
+    vi.doMock("./ui/data-transfer-ui", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("./ui/data-transfer-ui")>()),
+      downloadJson,
+      downloadText,
+    }));
+    vi.doMock("./features/auto-build", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("./features/auto-build")>()),
+      scanBuildings,
+      fetchTownSlots,
+    }));
+    vi.doMock("./features/summary-account", async (importOriginal) => {
+      const actual =
+        await importOriginal<typeof import("./features/summary-account")>();
+      return {
+        ...actual,
+        setReloadGuard: (guard: () => boolean) => {
+          keepAlive.guard = guard;
+          actual.setReloadGuard(guard);
+        },
+      };
+    });
+    vi.doMock("./features/pirate", async (importOriginal) => {
+      const actual = await importOriginal<typeof import("./features/pirate")>();
+      return {
+        ...actual,
+        fetchFortressView,
+        isPirateCaptureInFlight: () => pirateCapture.inFlight,
+        setPirateHoldCheck: (check: () => boolean) => {
+          pirateCapture.holdCheck = check;
+          actual.setPirateHoldCheck(check);
+        },
+      };
+    });
+    vi.doMock("./ui/actions", async (importOriginal) => {
+      const actual = await importOriginal<typeof import("./ui/actions")>();
+      return {
+        ...actual,
+        installActionDispatcher: () => {},
+        registerActions: (map: Record<string, never>) => {
+          Object.assign(actions, map);
+        },
+      };
+    });
+  });
+
+  afterEach(() => {
+    vi.doUnmock("@core/messages/common");
+    vi.doUnmock("@core/messages/send-resources");
+    delete (window as { ikariam?: unknown }).ikariam;
+  });
+
+  it("the panel, Transport Settings, Auto Wine Settings, Auto Build Settings and Crawl", async () => {
+    localStorage.setItem(
+      "listAutoBuild",
+      JSON.stringify([
+        {
+          accountName: "tester",
+          townList: [
+            {
+              townName: "W-Athens",
+              queue: [
+                {
+                  positionId: "js_CityPosition5Link",
+                  buildingName: "Warehouse 26",
+                },
+              ],
+            },
+          ],
+        },
+      ]),
+    );
+    fetchTownSlots.mockResolvedValue([
+      {
+        positionId: "js_CityPosition5Link",
+        name: "Warehouse",
+        level: 25,
+        upgrading: false,
+      },
+    ]);
+    await startWith({});
+    document.body.insertAdjacentHTML("beforeend", DROPDOWN);
+    drawPopups();
+    const { WINDOW_ID } = await import("./ui/panel");
+    const { DIALOG_ID } = await import("@core/ikariam/selectors");
+
+    /** What one surface shows; each must have drawn marked words. */
+    const seen: Record<string, string[]> = {};
+    const read = (name: string, selector: string) => {
+      // The newest: an earlier popup may still be there under the same id.
+      const all = document.querySelectorAll(selector);
+      const root = all.length > 0 ? all[all.length - 1] : null;
+      expect(root, name).not.toBeNull();
+      expect(root!.textContent, name).toContain(MARK);
+      seen[name] = unmarkedWords([root!]);
+    };
+    const dialog = `#${DIALOG_ID}`;
+
+    read("panel", `#${WINDOW_ID}`);
+    await actions["send.settings"](document.body);
+    read("Transport Settings", dialog);
+    await actions["wine.settings"](document.body);
+    read("Auto Wine Settings", dialog);
+    await actions["build.settings"](document.body);
+    await vi.advanceTimersByTimeAsync(0);
+    read("Auto Build Settings", dialog);
+    actions["crawl.open"](document.body);
+    read("Crawl", dialog);
+    // Crawl by id opens a box of its own, outside the popup.
+    (document.querySelector("#ikaCrawl_element") as HTMLInputElement).checked =
+      true;
+    await actions["crawl.run"](document.body);
+    read("Crawl by id", "#ikaElementCrawl");
+
+    expect(seen).toEqual({
+      panel: [],
+      "Transport Settings": [],
+      "Auto Wine Settings": [],
+      "Auto Build Settings": [],
+      Crawl: [],
+      "Crawl by id": [],
+    });
+  });
 });

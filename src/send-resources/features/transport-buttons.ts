@@ -36,7 +36,7 @@
 import { ensureStyle, qs, qsa, setInputValue } from "@core/dom";
 import { formatInteger } from "@core/format";
 import { SEL } from "@core/ikariam/selectors";
-import { TRANSPORT_BUTTONS } from "../messages";
+import { TRANSPORT_BUTTONS } from "@core/messages/send-resources";
 import { RESOURCE_OPTIONS } from "../types";
 import { action } from "../ui/actions";
 import { getFreighterCapacity, getPerShipCapacity } from "../ship-capacity";

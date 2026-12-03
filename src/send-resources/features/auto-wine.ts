@@ -12,17 +12,16 @@
  */
 
 import { qs, qsa } from "@core/dom";
-import { SECONDS_PER_HOUR } from "@core/format";
+import { parseNumberInFormat, SECONDS_PER_HOUR } from "@core/format";
 import { logInfo } from "@core/logger";
-import { getCurrentTownName } from "@core/ikariam/globals";
+import {
+  getCurrentTownName,
+  readBoardNumberFormat,
+} from "@core/ikariam/globals";
 import { SEL } from "@core/ikariam/selectors";
 import { showToast } from "@core/ui/window";
-import {
-  parseAmount,
-  readBoardWineAtSea,
-  readCurrentWine,
-} from "../game-state";
-import { AUTO_WINE } from "../messages";
+import { readBoardWineAtSea, readCurrentWine } from "../game-state";
+import { AUTO_WINE } from "@core/messages/send-resources";
 import { getTownList, getTownNameFromList, townCityId } from "../navigation";
 import { getPerShipCapacity } from "../ship-capacity";
 import {
@@ -73,6 +72,10 @@ interface WineBoardRow {
  */
 export function readWineBoard(): Map<string, WineBoardRow> {
   const result = new Map<string, WineBoardRow>();
+  // In the separators the board writes in (its language's), 0 if unreadable.
+  const format = readBoardNumberFormat();
+  const parseAmount = (text: string | null | undefined) =>
+    parseNumberInFormat(text, format) ?? 0;
 
   for (const row of qsa(SEL.resTabRows)) {
     const name = qs(SEL.resTabTownName, row)?.textContent?.trim();

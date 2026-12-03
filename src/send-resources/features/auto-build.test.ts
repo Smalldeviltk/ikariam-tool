@@ -206,6 +206,22 @@ describe("handleUpgradeBuilding", () => {
     expect((await promise).status).toBe("done");
   });
 
+  it("gives up on a town the town list does not have, saying which", async () => {
+    document.body.innerHTML = townView("W-Athens", null);
+    const result = await handleUpgradeBuilding({
+      ...upgradeTask("js_CityPosition5Link"),
+      data: {
+        townName: "Nowhere",
+        positionId: "js_CityPosition5Link",
+        buildingName: "Warehouse 26",
+      },
+    });
+    expect(result).toEqual({
+      status: "failed",
+      reason: 'Town "Nowhere" not found',
+    });
+  });
+
   it("retries rather than acting when not on a town view", async () => {
     document.body.innerHTML = "";
     const result = await handleUpgradeBuilding(

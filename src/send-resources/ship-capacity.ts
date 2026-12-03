@@ -16,7 +16,7 @@ import { getTransportConfig } from "@core/ikariam/globals";
 import { SEL } from "@core/ikariam/selectors";
 import { writeToConsole } from "@core/logger";
 import { showToast } from "@core/ui/window";
-import { SHIP_CAPACITY } from "./messages";
+import { SHIP_CAPACITY } from "@core/messages/send-resources";
 import { FLAG, getFlag, getState, setFlag } from "./state";
 import type { Store } from "@core/storage";
 

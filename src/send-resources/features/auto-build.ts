@@ -30,7 +30,7 @@ import { SEL } from "@core/ikariam/selectors";
 import { logInfo } from "@core/logger";
 import type { Task, TaskResult } from "@core/task-queue";
 import { showToast } from "@core/ui/window";
-import { QUEUE_NOTE, SCAN } from "../messages";
+import { QUEUE_NOTE, SCAN, TASK_FAILED } from "@core/messages/send-resources";
 import {
   backToCity,
   closeGamePopup,
@@ -535,7 +535,7 @@ export async function handleUpgradeBuilding(
 
   const townNumber = getTownNumberByName(townName);
   if (townNumber === null) {
-    return { status: "failed", reason: `Town "${townName}" not found` };
+    return { status: "failed", reason: TASK_FAILED.townNotFound(townName) };
   }
 
   logInfo(`Going to town ${townName}`);

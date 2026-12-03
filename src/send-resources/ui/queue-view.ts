@@ -21,7 +21,7 @@
 import { capVisibleRows, escapeHtml, qs } from "@core/dom";
 import { formatInteger } from "@core/format";
 import type { Task } from "@core/task-queue";
-import { QUEUE_VIEW } from "../messages";
+import { QUEUE_VIEW } from "@core/messages/send-resources";
 import { getTownNameFromList } from "../navigation";
 import { getState } from "../state";
 import { resourceLabel } from "../types";

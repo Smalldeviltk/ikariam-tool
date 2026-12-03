@@ -431,6 +431,14 @@ describe("the three-way merge", () => {
 /* ──────────────────────────────── Syncing ──────────────────────────────── */
 
 describe("syncing with the notepad", () => {
+  it("stops, saying why, when the town list cannot be read", async () => {
+    document.body.innerHTML = "";
+    await expect(syncQueueNote()).resolves.toEqual({
+      status: "failed",
+      reason: "the town list is not readable",
+    });
+  });
+
   it("copies the player's shipments and saved upgrades into an empty notepad", async () => {
     queueShipment({
       origin: "0",

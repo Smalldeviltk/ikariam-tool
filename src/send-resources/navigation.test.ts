@@ -229,7 +229,9 @@ describe("openShipmentForm", () => {
   });
 
   it("throws, sending nothing, when the page has no ajaxHandlerCall", async () => {
-    await expect(openShipmentForm(2)).rejects.toThrow(/ajaxHandlerCall/);
+    await expect(openShipmentForm(2)).rejects.toThrow(
+      "The game's ajaxHandlerCall is not on this page",
+    );
   });
 
   it("throws when the dropdown entry has no city id", async () => {
@@ -319,15 +321,24 @@ describe("what the log says about a town switch", () => {
         { responseText: "<html>login</html>" },
         { url: "/index.php?action=header&function=changeCurrentCity&cityId=7" },
       );
+      // JSON, but not the response array.
+      handler!(
+        {},
+        { responseText: '{"error":1}' },
+        { url: "/index.php?action=header&function=changeCurrentCity&cityId=8" },
+      );
 
       const lines = loggedLines(log);
-      expect(lines).toHaveLength(2);
+      expect(lines).toHaveLength(3);
       expect(lines[0]).toContain(
         "Town switch answered: city id 78039 -> [custom, popupData] custom: " +
           '["reload",{"link":"?view=city&cityId=78039&currentCityId=78039"}]',
       );
       expect(lines[1]).toContain(
-        "Town switch answered: city id 7 -> not a response array",
+        "Town switch answered: city id 7 -> not a response array: <html>login</html>",
+      );
+      expect(lines[2]).toContain(
+        'Town switch answered: city id 8 -> not a response array: {"error":1}',
       );
       expect(lines.join("\n")).not.toContain("secret");
     },
@@ -594,6 +605,27 @@ describe("isTownSwitchInFlight", () => {
 });
 
 describe("gotoTown town switching", () => {
+  it("says so when the page offers no way to switch to the town", async () => {
+    // The name from the game's model; a dropdown entry with nothing to
+    // click, no change-city form, no Empire Overview board.
+    document.body.innerHTML =
+      `<div id="dropDown_js_citySelectContainer"><div class="bg"><ul>` +
+      `<li selectvalue="297034">W-Athens</li><li selectvalue="297035">C-Thebes</li>` +
+      `</ul></div></div><div id="js_cityBread">W-Athens</div>`;
+    Object.assign(window, {
+      ikariam: {
+        model: { relatedCityData: { city_297035: { name: "C-Thebes" } } },
+      },
+    });
+    try {
+      await expect(gotoTown(1)).rejects.toThrow(
+        'No way to switch to "C-Thebes" on this page',
+      );
+    } finally {
+      delete (window as { ikariam?: unknown }).ikariam;
+    }
+  });
+
   it(
     "REGRESSION: falls back to the game's own dropdown when the Empire " +
       "Overview board is absent",

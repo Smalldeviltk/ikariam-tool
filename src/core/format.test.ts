@@ -5,6 +5,7 @@ import {
   formatTimeLengthToStr,
   minBy,
   parseDurationSeconds,
+  parseNumberInFormat,
 } from "./format";
 
 describe("formatTimeLengthToStr", () => {
@@ -98,6 +99,26 @@ describe("minBy", () => {
   it("returns null when nothing matches", () => {
     expect(minBy([], "t" as never)).toBeNull();
     expect(minBy([{ t: 1 }], "t", () => false)).toBeNull();
+  });
+});
+
+describe("parseNumberInFormat", () => {
+  it("reads the board's figures in the separators it published", () => {
+    expect(
+      parseNumberInFormat("12.345,6", { thousands: ".", decimal: "," }),
+    ).toBe(12345.6);
+    expect(
+      parseNumberInFormat("-1 234", { thousands: " ", decimal: "," }),
+    ).toBe(-1234);
+    expect(
+      parseNumberInFormat("32,495", { thousands: ",", decimal: "." }),
+    ).toBe(32495);
+  });
+
+  it("without a format, reads as the game's numbers", () => {
+    expect(parseNumberInFormat("32,495", null)).toBe(32495);
+    expect(parseNumberInFormat("12.3k", null)).toBe(12300);
+    expect(parseNumberInFormat(undefined, null)).toBeNull();
   });
 });
 

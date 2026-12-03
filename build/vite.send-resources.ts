@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import monkey from "vite-plugin-monkey";
+import { SCRIPT_META } from "../src/core/messages/send-resources.ts";
 import {
   alias,
   excludeBoard,
@@ -37,11 +38,10 @@ export default defineConfig({
     monkey({
       entry: "src/send-resources/main.ts",
       userscript: {
-        name: "Ikariam Send Resources",
+        name: SCRIPT_META.name,
         namespace: "Smalldevil",
         version: VERSION,
-        description:
-          "Automates the routine tasks in Ikariam: bulk resource shipments, wine distribution and building upgrades.",
+        description: SCRIPT_META.description,
         author: "Smalldevil",
         license: "GPL version 3 or any later version",
         include: includeServers,

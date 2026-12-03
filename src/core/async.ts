@@ -23,6 +23,7 @@
  */
 
 import { errorMessage } from "./format";
+import { CORE_ERRORS } from "./messages/common";
 
 /** Default poll interval, matching the original 200 ms loops. */
 export const DEFAULT_POLL_INTERVAL_MS = 200;
@@ -83,11 +84,8 @@ export function waitFor<T>(
         return;
       }
       if (Date.now() >= deadline) {
-        const reason =
-          lastError === undefined
-            ? ""
-            : ` (last check threw: ${errorMessage(lastError)})`;
-        reject(new Error(`${label}: timed out after ${timeoutMs}ms${reason}`));
+        const thrown = lastError === undefined ? null : errorMessage(lastError);
+        reject(new Error(CORE_ERRORS.timedOut(label, timeoutMs, thrown)));
         return;
       }
       setTimeout(tick, intervalMs);

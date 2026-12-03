@@ -24,7 +24,7 @@ import {
   EMPIRE_KEY_PATTERN,
 } from "@core/storage";
 import { showToast } from "@core/ui/window";
-import { DATA_TRANSFER } from "../messages";
+import { DATA_TRANSFER } from "@core/messages/send-resources";
 import { forgetBuildListBase } from "../queue-note";
 import { getState, KEY } from "../state";
 

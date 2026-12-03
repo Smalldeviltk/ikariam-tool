@@ -3,6 +3,7 @@ import {
   actionRequestToken,
   clearResponseHandlers,
   fetchTown,
+  IkariamHttpError,
   findNotesText,
   findUpgradeLink,
   ikariamRequest,
@@ -21,6 +22,7 @@ import {
   townSwitchTraces,
   upgradeBuildingNow,
 } from "./http";
+import { getAccountName } from "./globals";
 
 /**
  * A response shaped like the one the live probe returned, trimmed to the parts
@@ -64,6 +66,15 @@ afterEach(() => {
   delete (window as any).ikariam;
 });
 
+describe("getAccountName", () => {
+  it("says why when the avatar bar is not on the page", () => {
+    document.body.innerHTML = "";
+    expect(() => getAccountName()).toThrow(
+      "Account name unavailable (avatar bar not rendered)",
+    );
+  });
+});
+
 describe("ikariamRequest", () => {
   it("sends the token and the ajax flag the game requires", async () => {
     const fetchMock = mockFetch(TOWN_RESPONSE);
@@ -104,6 +115,13 @@ describe("ikariamRequest", () => {
     await expect(ikariamRequest({ view: "townHall" })).rejects.toThrow(
       /HTTP 504/,
     );
+  });
+
+  it("throws the status with it, which is what tells a lost request apart (Pirate)", async () => {
+    mockFetch("<html>Service unavailable</html>", { status: 503 });
+    const failure = ikariamRequest({ view: "townHall" });
+    await expect(failure).rejects.toBeInstanceOf(IkariamHttpError);
+    await expect(failure).rejects.toMatchObject({ status: 503 });
   });
 
   it("says what happened when the session has expired into a login page", async () => {

@@ -46,6 +46,7 @@ import { errorMessage, parseGameNumber } from "@core/format";
 import { getCurrentTownName, pageWindow } from "@core/ikariam/globals";
 import {
   actionRequestToken,
+  IkariamHttpError,
   ikariamRequest,
   redactTokens,
   responseFeedback,
@@ -56,7 +57,7 @@ import { notify } from "@core/notifications";
 import { empireKeyPrefix } from "@core/storage";
 import { TabLock } from "@core/task-queue";
 import { showToast } from "@core/ui/window";
-import { PIRATE } from "../messages";
+import { PIRATE } from "@core/messages/send-resources";
 import { modelCurrentCityId } from "@core/ikariam/model";
 import {
   getTownList,
@@ -404,7 +405,11 @@ export type CaptureOutcome =
 export function isNetworkFailure(error: unknown): boolean {
   if (error instanceof TypeError) return true;
   if (error instanceof DOMException && error.name === "AbortError") return true;
-  return error instanceof Error && /\bHTTP 5\d\d\b/.test(error.message);
+  return (
+    error instanceof IkariamHttpError &&
+    error.status >= 500 &&
+    error.status < 600
+  );
 }
 
 /**

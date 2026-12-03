@@ -43,7 +43,7 @@ import { DIALOG_ID, SEL } from "@core/ikariam/selectors";
 import { positionsFromResponse } from "./features/auto-build";
 import { pirateCaptureTraces } from "./features/pirate";
 import { ownTownIds } from "./features/sync-towns";
-import { ELEMENT_CRAWL } from "./messages";
+import { ELEMENT_CRAWL } from "@core/messages/send-resources";
 import { getState } from "./state";
 import { LAUNCHER_CLASS, WINDOW_ID } from "./ui/panel";
 

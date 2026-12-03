@@ -42,7 +42,7 @@ import {
   SEND_DIALOG,
   PIRATE,
   WINE_DIALOG,
-} from "./messages";
+} from "@core/messages/send-resources";
 import {
   clearPirateCaptchaHold,
   fetchFortressView,
@@ -336,7 +336,7 @@ function isUiReady(): boolean {
  * Start or stop the shared runner so it matches the two automation switches.
  *
  * There is one queue, one runner and one interval, but TWO buttons that turn
- * automation on: Transport's Start Timer and Build's Start Timer. Each used to
+ * automation on: Start Transport and Start Build. Each used to
  * drive the runner directly, which made them fight:
  *
  *   - Transport's Stop called `runner.stop()` unconditionally, silently
@@ -355,73 +355,13 @@ function isUiReady(): boolean {
  * own task type run, so Build's timer passes queued shipments over.
  */
 function syncRunnerToFlags(): void {
-  const wanted =
-    isAutoStart() ||
-    isFlagTrue(FLAG.isAutoBuildStart) ||
-    oneOffRunTypes.size > 0;
+  const wanted = isAutoStart() || isFlagTrue(FLAG.isAutoBuildStart);
   if (wanted && !runner.isRunning) startRunner();
   else if (!wanted && runner.isRunning) stopRunner();
 }
 
-/**
- * Task types a one-off run asked for, allowed until the queue drains: Build's
- * Start runs one lap of upgrades without switching Build's timer on.
- *
- * Kept in `sessionStorage` too (this tab only, like `ika_pendingTownSwitch`,
- * and out of the data export): every town switch reloads the page, and a set
- * held in memory alone ended the lap at its first switch, leaving the rest of
- * its upgrades queued with nothing to run them.
- */
-const oneOffRunTypes = new Set<TaskType>();
-const ONE_OFF_RUN_KEY = "ika_oneOffRunTypes";
-
-function saveOneOffRunTypes(): void {
-  try {
-    if (oneOffRunTypes.size === 0) sessionStorage.removeItem(ONE_OFF_RUN_KEY);
-    else
-      sessionStorage.setItem(
-        ONE_OFF_RUN_KEY,
-        JSON.stringify([...oneOffRunTypes]),
-      );
-  } catch {
-    // Without sessionStorage the run still goes on until the next reload.
-  }
-}
-
-function addOneOffRunType(type: TaskType): void {
-  oneOffRunTypes.add(type);
-  saveOneOffRunTypes();
-}
-
-function clearOneOffRunTypes(): void {
-  oneOffRunTypes.clear();
-  saveOneOffRunTypes();
-}
-
-/**
- * After a page load, take back the one-off run of the page before — but only
- * for a type that still has tasks queued; the rest of that run is over.
- */
-function restoreOneOffRunTypes(): void {
-  let stored: unknown = [];
-  try {
-    stored = JSON.parse(sessionStorage.getItem(ONE_OFF_RUN_KEY) ?? "[]");
-  } catch {
-    stored = [];
-  }
-  oneOffRunTypes.clear();
-  if (Array.isArray(stored)) {
-    for (const type of stored as TaskType[]) {
-      if (getState().queue.listOfType(type).length > 0)
-        oneOffRunTypes.add(type);
-    }
-  }
-  saveOneOffRunTypes();
-}
-
 /** The runner's `allowsType`: a task type runs while its own switch is on. */
 function allowsTaskType(type: TaskType): boolean {
-  if (oneOffRunTypes.has(type)) return true;
   switch (type) {
     case "sendResource":
       return isAutoStart();
@@ -1155,7 +1095,7 @@ function registerUiActions(): void {
     /* ── Auto wine ── */
     "wine.settings": openAutoWineDialog,
     // Save also queues the run, so the step-by-step route ends with only
-    // Start Timer left to press.
+    // Start Transport left to press.
     "wine.save": () => {
       const { senders, receivers } = collectWineSettings();
       saveSenders(senders);
@@ -1243,15 +1183,9 @@ function registerUiActions(): void {
     "build.moveUp": (element) => moveSavedUpgrade(element, "up"),
     "build.moveDown": (element) => moveSavedUpgrade(element, "down"),
     // Save only closes the dialog, as the original's did: every + and - is
-    // already saved. Starting the queue is the panel's Start button's job;
-    // the dialog doing it too ("Run queue") was a second Start.
+    // already saved. Starting the queue is the panel's Start Build button's
+    // job; the dialog doing it too ("Run queue") was a second Start.
     "build.save": closeDialog,
-    "build.startNow": () => {
-      if (enqueueAutoBuild() === 0) return;
-      releaseCaptchaHoldOnStart();
-      addOneOffRunType("upgradeBuilding");
-      syncRunnerToFlags();
-    },
     "build.toggleTimer": () => {
       const running = isFlagTrue(FLAG.isAutoBuildStart);
       // Nothing to build: the timer stays off. Started anyway, it only went
@@ -1479,13 +1413,12 @@ export function start(): void {
     allowsType: allowsTaskType,
     isUiReady,
     onDrain: () => {
-      clearOneOffRunTypes();
       stopRunner();
       setAutoStart(false);
       setQueueButtonLabel(false);
       cleanAutoBuildConfig();
       // Nothing left to build: switch Build's timer off rather than leave its
-      // button reading "Stop Timer" over a runner with no work.
+      // button reading "Stop Build" over a runner with no work.
       if (!hasConfiguredUpgrades()) {
         setFlag(FLAG.isAutoBuildStart, false);
         setAutoBuildButtonLabel(false);
@@ -1578,7 +1511,6 @@ export function start(): void {
   const lapInProgress =
     getState().queue.listOfType("upgradeBuilding").length > 0;
   if (autoBuildStart && !loadedAfterRun && !lapInProgress) enqueueAutoBuild();
-  restoreOneOffRunTypes();
   syncRunnerToFlags();
   // What other computers ran or added, before this page's first task.
   void startQueueNoteSync();

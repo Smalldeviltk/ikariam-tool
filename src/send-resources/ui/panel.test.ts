@@ -198,7 +198,6 @@ describe("buildPanel", () => {
       "queue.toggle",
       "send.settings",
       "ship.calibrate",
-      "build.startNow",
       "build.toggleTimer",
       "build.settings",
       "build.scan",
@@ -212,6 +211,12 @@ describe("buildPanel", () => {
     ]) {
       expect(actions).toContain(name);
     }
+    // Build's one-lap Start is gone: Start Build is its only start.
+    expect(actions).not.toContain("build.startNow");
+    const buildButtons = [
+      ...win.querySelectorAll<HTMLElement>('[data-ika-group="build"] button'),
+    ].map((button) => button.textContent);
+    expect(buildButtons).toEqual(["Start Build", "Settings", "Scan"]);
   });
 
   it(
@@ -236,20 +241,23 @@ describe("live state", () => {
     buildPanel();
   });
 
-  it("flips the timer labels", () => {
+  it("names each start button after what it runs, before and after a flip", () => {
+    const transport = document.querySelector("#btnStartScript")!;
+    const build = document.querySelector("#btnStartAutoBuild")!;
+    expect(transport.textContent).toBe("Start Transport");
+    expect(build.textContent).toBe("Start Build");
+
     setQueueButtonLabel(true);
-    expect(document.querySelector("#btnStartScript")!.textContent).toBe(
-      "Stop Timer",
-    );
+    expect(transport.textContent).toBe("Stop Transport");
+    expect(build.textContent).toBe("Start Build");
     setQueueButtonLabel(false);
-    expect(document.querySelector("#btnStartScript")!.textContent).toBe(
-      "Start Timer",
-    );
+    expect(transport.textContent).toBe("Start Transport");
 
     setAutoBuildButtonLabel(true);
-    expect(document.querySelector("#btnStartAutoBuild")!.textContent).toBe(
-      "Stop Timer",
-    );
+    expect(build.textContent).toBe("Stop Build");
+    expect(transport.textContent).toBe("Start Transport");
+    setAutoBuildButtonLabel(false);
+    expect(build.textContent).toBe("Start Build");
   });
 
   it("puts the transfer status in the footer", () => {
@@ -613,7 +621,7 @@ describe("collapsing a group", () => {
     // Folded away, not removed: the timer label is still found and set.
     setQueueButtonLabel(true);
     expect(document.querySelector("#btnStartScript")!.textContent).toBe(
-      "Stop Timer",
+      "Stop Transport",
     );
 
     clickTitle("transport");

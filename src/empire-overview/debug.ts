@@ -5,6 +5,7 @@
  * the type annotations are new. Fixes to genuine bugs found during the port are
  * marked inline with a comment explaining the original behaviour.
  */
+import { EMPIRE_OVERVIEW_EN } from "@core/messages/empire-overview";
 import $ from "./jquery";
 
 export const debug = false;
@@ -19,7 +20,9 @@ export const timing = false;
  * Inject button into page before the page renders the YUI menu or it will not be animated (less work)
  **********************************************************************************************************************/
 $(".menu_slots > .expandable:last").after(
-  '<li class="expandable slot99 empire_Menu" onclick=""><div class="empire_Menu image" style="background-image: url(cdn/all/both/minimized/weltinfo.png); background-position: 0px 0px; background-size:33px auto"></div></div><div class="name"><span class="namebox">Empire Overview</span></div></li>',
+  '<li class="expandable slot99 empire_Menu" onclick=""><div class="empire_Menu image" style="background-image: url(cdn/all/both/minimized/weltinfo.png); background-position: 0px 0px; background-size:33px auto"></div></div><div class="name"><span class="namebox">' +
+    EMPIRE_OVERVIEW_EN.board_name +
+    "</span></div></li>",
 );
 
 /***********************************************************************************************************************

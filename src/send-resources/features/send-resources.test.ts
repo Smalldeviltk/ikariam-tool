@@ -191,6 +191,13 @@ afterEach(() => {
 });
 
 describe("handleSendResource", () => {
+  it("gives up on a shipment to its own town, saying why for the notification", async () => {
+    await expect(run(shipment(1000, { destination: "0" }))).resolves.toEqual({
+      status: "failed",
+      reason: "Source and destination are the same",
+    });
+  });
+
   it(
     "opens the shipment form for the destination's city id, fills it and " +
       "reports done — the port's town list is gone from the game",

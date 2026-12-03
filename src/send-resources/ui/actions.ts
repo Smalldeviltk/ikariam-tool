@@ -16,7 +16,7 @@
 
 import { escapeHtml } from "@core/dom";
 import { writeToConsole } from "@core/logger";
-import { MOVE_BUTTON } from "../messages";
+import { MOVE_BUTTON } from "@core/messages/send-resources";
 
 export type ActionHandler = (
   element: HTMLElement,
