@@ -681,15 +681,22 @@ export const ikariam: any = {
   },
   parseViewData: function (view, html, tData, fetched?: boolean) {
     if (this.getCurrentCity) {
-      // Added (not in the original): of a fetched response only the Town
-      // Hall is parsed — a scan's request, read from the template data alone.
-      // Every other parser reads the view from the page, where a fetched
-      // view never is: the Palace and Museum parsers threw on it, and the
-      // Palace's first set the form of government to "" for every cost
-      // computed after it.
+      // Added (not in the original): of a fetched response only the views a
+      // scan asks for are parsed. The Town Hall is read from the template
+      // data alone. Every other parser reads the view from the page, where a
+      // fetched view never is: the Palace and Museum parsers threw on it,
+      // and the Palace's first set the form of government to "" for every
+      // cost computed after it. The Troops in town view is read from the
+      // response's own HTML instead of the page, through DOMParser rather
+      // than jQuery's `.html()`: the document it makes is inert, so the
+      // view's scripts do not run and its pictures are not loaded.
       if (fetched) {
         if (view === Constant.Buildings.TOWN_HALL) {
           this.parseTownHall(tData, true);
+        } else if (view === "cityMilitary" && typeof html === "string") {
+          this.parseCityMilitary(
+            $(new DOMParser().parseFromString(html, "text/html")),
+          );
         }
         return;
       }
@@ -1396,10 +1403,13 @@ export const ikariam: any = {
       updatedPrefix() + $("#js_MilitaryMovementsFleetMovements h3").text(),
     );
   },
-  parseCityMilitary: function () {
+  // `$root` added (not in the original): the document to read the tables
+  // from — a scan's fetched view. Without it, the page, as before.
+  parseCityMilitary: function ($root?) {
     try {
-      var $elemArmy = $("#tabUnits").find("> div.contentBox01h td");
-      var $elemShips = $("#tabShips").find("> div.contentBox01h td");
+      var $page = $root || $(document);
+      var $elemArmy = $page.find("#tabUnits").find("> div.contentBox01h td");
+      var $elemShips = $page.find("#tabShips").find("> div.contentBox01h td");
       var city = ikariam.getCurrentCity;
       var cityArmy = {};
       cityArmy[Constant.Military.SLINGER] = parseInt(

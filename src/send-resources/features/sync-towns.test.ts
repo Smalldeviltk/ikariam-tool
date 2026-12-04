@@ -44,10 +44,27 @@ function response(cityId: number) {
   ]);
 }
 
-function mockFetch(failFor: number[] = []) {
+/** What each request asked for: its view, town and `currentCityId`. */
+function askedFor(fetchMock: ReturnType<typeof vi.fn>) {
+  return fetchMock.mock.calls.map((call) => {
+    const params = new URL(String(call[0]), "https://x").searchParams;
+    return [
+      params.get("view"),
+      Number(params.get("cityId")),
+      Number(params.get("currentCityId")),
+    ];
+  });
+}
+
+/**
+ * Answers every request; `failFor` towns fail outright, and `failView` fails
+ * that view for every town.
+ */
+function mockFetch(failFor: number[] = [], failView?: string) {
   return vi.fn(async (url: string) => {
-    const id = Number(new URL(url, "https://x").searchParams.get("cityId"));
-    if (failFor.includes(id)) {
+    const params = new URL(url, "https://x").searchParams;
+    const id = Number(params.get("cityId"));
+    if (failFor.includes(id) || params.get("view") === failView) {
       return {
         ok: false,
         status: 500,
@@ -81,30 +98,62 @@ describe("ownTownIds", () => {
 });
 
 describe("syncAllTowns", () => {
-  it("asks for every town, once each", async () => {
-    const fetchMock = mockFetch();
-    vi.stubGlobal("fetch", fetchMock);
+  it(
+    "asks for every town, once each, and then for its troops - with the " +
+      "town itself as currentCityId, or the game answers with the " +
+      "garrison of the town on screen (measured 04/12)",
+    async () => {
+      const fetchMock = mockFetch();
+      vi.stubGlobal("fetch", fetchMock);
 
-    const result = await syncAllTowns();
+      const result = await syncAllTowns();
 
-    expect(result.synced).toBe(3);
-    expect(result.failed).toEqual([]);
-    const asked = fetchMock.mock.calls.map((call) =>
-      Number(new URL(String(call[0]), "https://x").searchParams.get("cityId")),
-    );
-    expect(asked).toEqual(TOWN_IDS);
-  }, 20_000);
+      expect(result.synced).toBe(3);
+      expect(result.failed).toEqual([]);
+      expect(askedFor(fetchMock)).toEqual(
+        TOWN_IDS.flatMap((id) => [
+          ["townHall", id, id],
+          ["cityMilitary", id, id],
+        ]),
+      );
+    },
+    20_000,
+  );
+
+  it(
+    "counts a town whose troops did not come back as synced - its data " +
+      "did arrive - and still asks for the next towns",
+    async () => {
+      const fetchMock = mockFetch([], "cityMilitary");
+      vi.stubGlobal("fetch", fetchMock);
+
+      const result = await syncAllTowns();
+
+      expect(result.synced).toBe(3);
+      expect(result.failed).toEqual([]);
+      expect(fetchMock).toHaveBeenCalledTimes(6);
+    },
+    20_000,
+  );
 
   it(
     "REGRESSION: one unreachable town does not abandon the rest — the " +
       "walking version used to abort the whole scan into an unhandled promise",
     async () => {
-      vi.stubGlobal("fetch", mockFetch([TOWN_IDS[1]]));
+      const fetchMock = mockFetch([TOWN_IDS[1]]);
+      vi.stubGlobal("fetch", fetchMock);
 
       const result = await syncAllTowns();
 
       expect(result.synced).toBe(2);
       expect(result.failed).toEqual([TOWN_IDS[1]]);
+      // The town that failed is not asked for its troops.
+      expect(
+        askedFor(fetchMock).filter(([view]) => view === "cityMilitary"),
+      ).toEqual([
+        ["cityMilitary", TOWN_IDS[0], TOWN_IDS[0]],
+        ["cityMilitary", TOWN_IDS[2], TOWN_IDS[2]],
+      ]);
     },
     20_000,
   );
@@ -130,8 +179,9 @@ describe("syncAllTowns", () => {
       const result = await syncAllTowns();
 
       expect(result.selectionMoved).toBe(true);
-      // Three towns, then one more to return to where the player was.
-      expect(fetchMock).toHaveBeenCalledTimes(4);
+      // Three towns and their troops, then one more to return to where the
+      // player was.
+      expect(fetchMock).toHaveBeenCalledTimes(7);
       expect(selected).toBe(TOWN_IDS[0]);
     },
     20_000,
@@ -144,7 +194,8 @@ describe("syncAllTowns", () => {
     const result = await syncAllTowns();
 
     expect(result.selectionMoved).toBe(false);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    // Each town and its troops, nothing more.
+    expect(fetchMock).toHaveBeenCalledTimes(6);
   }, 20_000);
 
   it("does nothing at all when the game has not loaded", async () => {

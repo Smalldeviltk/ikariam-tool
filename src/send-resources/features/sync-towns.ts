@@ -27,7 +27,7 @@
 
 import { errorMessage } from "@core/format";
 import { logInfo } from "@core/logger";
-import { announceSync, fetchTown } from "@core/ikariam/http";
+import { announceSync, fetchTown, fetchTownMilitary } from "@core/ikariam/http";
 import { modelCurrentCityId, modelOwnCities } from "@core/ikariam/model";
 
 export interface SyncResult {
@@ -82,6 +82,16 @@ async function refreshEveryTown(): Promise<SyncResult> {
     } catch (e) {
       failed.push(id);
       logInfo(`Sync: town ${id} failed - ${errorMessage(e)}`);
+      // A town that did not answer is not asked again for its troops.
+      continue;
+    }
+    // The troops too, so the board's Military tab fills on a Scan rather
+    // than only once each town's Troops in town view has been opened. Its
+    // own failure leaves the town counted as synced: its data did arrive.
+    try {
+      await fetchTownMilitary(id);
+    } catch (e) {
+      logInfo(`Sync: troops of town ${id} failed - ${errorMessage(e)}`);
     }
   }
 

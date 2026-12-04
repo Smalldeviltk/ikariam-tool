@@ -261,6 +261,37 @@ function tableCells(html: string): string[][][] {
 }
 
 const NOTES_HTML_CHARS = 1500;
+/** Cells kept per troops table, and characters per cell. */
+const MILITARY_CELLS_KEPT = 40;
+const MILITARY_CELL_CHARS = 24;
+
+/**
+ * One table of the Troops in town view as the board reads it on the page
+ * (`parseCityMilitary`: the `td` cells of `#tabUnits > div.contentBox01h`
+ * and `#tabShips > …`, by position), with the header cells' text or picture
+ * title, to tell which position is which unit.
+ */
+function troopsTable(doc: Document, tab: string) {
+  const box = doc.querySelector(`#${tab} > div.contentBox01h`);
+  if (!box) return null;
+  const text = (element: Element) =>
+    (
+      element.textContent?.trim() ||
+      element.querySelector("img")?.getAttribute("title") ||
+      element.querySelector("img")?.getAttribute("alt") ||
+      ""
+    )
+      .replace(/\s+/g, " ")
+      .slice(0, MILITARY_CELL_CHARS);
+  return {
+    headers: [...box.querySelectorAll("th")]
+      .slice(0, MILITARY_CELLS_KEPT)
+      .map(text),
+    cells: [...box.querySelectorAll("td")]
+      .slice(0, MILITARY_CELLS_KEPT)
+      .map(text),
+  };
+}
 /** The board's last errors kept in the file, and how much of each message. */
 const BOARD_BUGS_KEPT = 8;
 const BUG_MESSAGE_CHARS = 200;
@@ -603,6 +634,66 @@ export const PROBES: readonly Probe[] = [
           className: slot.className,
           title: slot.querySelector("a[title]")?.getAttribute("title") ?? null,
         })),
+      };
+    },
+  },
+  {
+    id: "cityMilitary",
+    handover: "Military",
+    question:
+      "The Troops in town view asked of the game, for the town on screen and another one: is it each town's own, and are its tables the ones the board reads (for a Scan that loads the troops)",
+    run: async (context) => {
+      if (context.requestsRefused)
+        return { status: "refused", reason: context.requestsRefused };
+      const current = modelCurrentCityId();
+      if (current === null)
+        return { status: "notOnThisPage", open: ON_CITY_VIEW };
+      const other = modelOwnCities()
+        .map((town) => Number(town.id))
+        .find((id) => id !== current);
+      // The other town first, the one on screen last, so the game's
+      // selection ends where the player is.
+      const towns = other === undefined ? [current] : [other, current];
+      const answers = [];
+      for (const cityId of towns) {
+        // `currentCityId` the town asked for, as Scan's Town Hall request
+        // does (`fetchTown`): asked with the town on screen's (03/12) the
+        // game answered with the town on screen's garrison.
+        const entries = await ask(
+          {
+            view: "cityMilitary",
+            activeTab: "tabUnits",
+            cityId,
+            backgroundView: "city",
+            currentCityId: cityId,
+            templateView: "cityMilitary",
+          },
+          context,
+        );
+        const html =
+          stringsIn(entries).find((text) => /id=["']tabUnits["']/.test(text)) ??
+          null;
+        const doc =
+          html === null
+            ? null
+            : new DOMParser().parseFromString(html, "text/html");
+        const global = entryData(entries, "updateGlobalData") as
+          { backgroundData?: { id?: unknown } } | undefined;
+        answers.push({
+          askedFor: cityId,
+          entries: entries.map((entry) =>
+            Array.isArray(entry) ? String(entry[0]) : typeof entry,
+          ),
+          backgroundCityId: global?.backgroundData?.id ?? null,
+          heading:
+            doc?.querySelector("h3, .header h3")?.textContent?.trim() ?? null,
+          units: doc ? troopsTable(doc, "tabUnits") : null,
+          ships: doc ? troopsTable(doc, "tabShips") : null,
+        });
+      }
+      return {
+        status: "measured",
+        value: { modelTownAfter: modelCurrentCityId(), answers },
       };
     },
   },

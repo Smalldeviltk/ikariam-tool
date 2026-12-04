@@ -545,6 +545,33 @@ export function fetchTown(
   );
 }
 
+/**
+ * Load one town's troops: the Troops in town view, the one the board reads
+ * its units and ships from.
+ *
+ * `currentCityId` must be the town asked for. Measured on the live game
+ * (Crawl → Debug, 04/12): with the player's own town there, the game answered
+ * with the player's town's garrison whatever `cityId` said; with the town
+ * asked for, its `backgroundData.id` and its tables were that town's, and
+ * the client model's selected town did not move.
+ */
+export function fetchTownMilitary(
+  cityId: number | string,
+  options?: RequestOptions,
+): Promise<unknown[]> {
+  return ikariamRequest(
+    {
+      view: "cityMilitary",
+      activeTab: "tabUnits",
+      cityId,
+      backgroundView: "city",
+      currentCityId: cityId,
+      templateView: "cityMilitary",
+    },
+    options,
+  );
+}
+
 /** `provideFeedback` type the game sends when an action succeeded. */
 export const SUCCESS_FEEDBACK_TYPE = 10;
 

@@ -1,10 +1,12 @@
 # Kế hoạch cải thiện — UI và tính năng
 
-> Trạng thái: **đang thực hiện.** Cập nhật 02/12/2026.
+> Trạng thái: **đang thực hiện.** Cập nhật 04/12/2026.
 >
 > **01/12 — tài liệu:** `docs/session-handover.md` giờ chỉ ghi **các việc tồn đọng** (tiếng Anh); bản handover đầy đủ tới 29/11 (§0–§43: số đo trên game, quyết định đã chốt, bẫy môi trường, lịch sử từng đợt) giữ nguyên ở `docs/backup/session-handover.md`. **Mọi chỗ ghi "handover §N" trong file này là mục của bản backup đó.** Bốn file tài liệu (file này, handover, `README.md`, `project-summary.md`) gộp dòng: mỗi đoạn / mục danh sách một dòng; việc gộp dòng không đổi nội dung hiển thị (đã so). Các chỗ cập nhật nội dung là những dòng ghi 01/12.
 >
-> **Mới nhất (§2.BH — 03/12; CHƯA commit):** board trên Chrome đã hiện số (đo: 54 ô); `modelReadAs: "net"` đo được lần đầu; board coi `wineSpendings` của `headerData` là ròng; không ghi báo động giả khi đổi town tại chỗ; chữ trong notepad không vào file Debug. 1338 → 1341 test.
+> **Mới nhất (§2.BI — 04/12; CHƯA commit):** Scan hỏi thêm trang Troops in town của từng town (`currentCityId` = town được hỏi — đo được), board đọc quân từ HTML của câu trả lời vào đúng town đó; phép đo Debug `cityMilitary`; lỗi ở `empire-overview.js:622` lần này là bộ ghi lỗi của board bắt lỗi trang / trình duyệt ("Script error." ở §2.BH rất có thể cũng vậy, chưa xác nhận). Tab Military sau Scan chưa thử trên game. 1341 → 1345 test.
+>
+> **Trước đó (§2.BH — 03/12; lúc viết chưa commit; sau đó commit `5dcad2a`, đã push):** board trên Chrome đã hiện số (đo: 54 ô); `modelReadAs: "net"` đo được lần đầu; board coi `wineSpendings` của `headerData` là ròng; không ghi báo động giả khi đổi town tại chỗ; chữ trong notepad không vào file Debug. 1338 → 1341 test.
 >
 > **Trước đó (§2.BG — 03/12; lúc viết chưa commit; sau đó commit `59d1f42`, đã push):** board trống trên Chrome — nguyên nhân là `tabs("select")`, bị jQuery UI bỏ từ 1.10 (extension chạy UI 1.14.2 của game); nay dùng `tabs("option", "active")`. Header popup đo được đã giãn theo khung (803). 1337 → 1338 test.
 >
@@ -3308,7 +3310,7 @@ Người dùng chọn: log và bug report giữ tiếng Anh (ghi quy tắc); b�
 
 ### 2.BD jQuery 4: `.last()` / `.first()`; Crawl → Debug (03/12/2026)
 
-**CHƯA commit.** 7 file sửa (`git diff --stat`: +249/−9) và 2 file mới người dùng đồng ý tạo: `src/send-resources/features/debug-crawl.ts`, `debug-crawl.test.ts`. 1306 → 1327 test, **tất cả xanh** (jQuery của test vẫn là 4.1.0).
+**Commit:** lúc viết chưa commit; sau đó cùng §2.BE thành commit `e8e885e`, push 03/12 21:30:07 (reflog của `origin/refactor`). *Lúc viết:* 7 file sửa (`git diff --stat`: +249/−9) và 2 file mới người dùng đồng ý tạo: `src/send-resources/features/debug-crawl.ts`, `debug-crawl.test.ts`. 1306 → 1327 test, **tất cả xanh** (jQuery của test vẫn là 4.1.0).
 
 #### 1. Yêu cầu
 
@@ -3336,7 +3338,7 @@ Người dùng (03/12, trả lời các câu hỏi còn mở): (1) sửa phần 
 
 ### 2.BE Kết quả Crawl → Debug trên game; sửa theo số đo (03/12/2026)
 
-**CHƯA commit** (cùng §2.BD). 1327 → 1330 test, tất cả xanh.
+**Commit:** lúc viết chưa commit; sau đó cùng §2.BD thành commit `e8e885e`, push 03/12 21:30:07. 1327 → 1330 test, tất cả xanh.
 
 #### 1. Số đo
 
@@ -3378,7 +3380,7 @@ Làm hỏng có chủ đích ở phần này (mỗi lần 1 file test): 6 / 6 đ
 
 ### 2.BF Số đo Debug lần 2 (có bản extension); sửa B2, B4, B8, B1; board trống trên Chrome (03/12/2026)
 
-**CHƯA commit.** 10 file (`git diff --stat`: +330/−10). 1330 → 1337 test, tất cả xanh.
+**Commit:** lúc viết chưa commit; sau đó commit `23e1090`, push 03/12 22:47:54. *Lúc viết:* 10 file (`git diff --stat`: +330/−10). 1330 → 1337 test, tất cả xanh.
 
 #### 1. Số đo
 
@@ -3415,7 +3417,7 @@ Làm hỏng có chủ đích (mỗi lần 1 file test): 8 / 8 đỏ. **Kiểm c�
 
 ### 2.BG Board trống trên Chrome: `tabs("select")`; số đo Debug lần 3 (03/12/2026)
 
-**CHƯA commit.** `src/empire-overview/render.ts`, `startup.test.ts`, tài liệu. 1337 → 1338 test.
+**Commit:** lúc viết chưa commit; sau đó commit `59d1f42`, push 03/12 23:09:55. Các file: `src/empire-overview/render.ts`, `startup.test.ts`, tài liệu. 1337 → 1338 test.
 
 #### 1. Số đo
 
@@ -3448,7 +3450,7 @@ Từ máy Windows: Debug `…-16-00-56.json` và Bug Report `…-16-00-29.json` 
 
 ### 2.BH Số đo Debug lần 4; board đọc `headerData` là ròng; bỏ báo động giả B1; bỏ chữ notepad khỏi file (03/12/2026)
 
-**CHƯA commit.** 8 file (`git diff --stat`: +123/−7). 1338 → 1341 test.
+**Commit:** lúc viết chưa commit; sau đó commit `5dcad2a`, push 03/12 23:30:11. *Lúc viết:* 8 file (`git diff --stat`: +123/−7). 1338 → 1341 test.
 
 #### 1. Số đo
 
@@ -3475,8 +3477,52 @@ Làm hỏng có chủ đích (mỗi lần 1 file test): 4 / 4 đỏ. **Kiểm c�
 #### 3. Còn lại
 
 - Đường `updateBackgroundData` của board vẫn đoán gộp / ròng; `dataSetForView` có thể của town khác sau một lần đổi tại chỗ (có từ trước).
-- "Script error." ở `empire-overview.js:622` chưa rõ.
+- "Script error." ở `empire-overview.js:622` chưa rõ. *(04/12, §2.BI phần 2: rất có thể là bộ ghi lỗi của board bắt lỗi trang / trình duyệt — chưa xác nhận.)*
 - B5, B7 chưa đo; B4 trên bản extension chưa đo.
+
+### 2.BI Scan nạp quân sự của từng town; số đo Debug lần 5 (04/12/2026)
+
+**CHƯA commit.** 8 file (`git diff --stat`: +353/−31 — gồm cả phép đo `cityMilitary` của phần 2) và tài liệu này. 1341 → 1345 test.
+
+#### 1. Yêu cầu
+
+Người dùng: "Military của board ko tự load quân sự khi scan, phải mở troop in town của từng town mới bắt đầu load". Chọn "Đo trước rồi làm" và "Mỗi lần Scan". Trước đây board chỉ đọc quân của một town khi trang Troops in town của town đó được mở trên màn hình (`parseCityMilitary` đọc `#tabUnits` / `#tabShips` của trang).
+
+#### 2. Số đo
+
+Phép đo mới `cityMilitary` (handover "Military") trong `src/send-resources/features/debug-crawl.ts`: hỏi `view=cityMilitary&activeTab=tabUnits&cityId=X&backgroundView=city&currentCityId=X&templateView=cityMilitary` cho một town khác trước rồi town trên trang; ghi tên các entry, `backgroundData.id`, tiêu đề, các ô của `#tabUnits > div.contentBox01h` / `#tabShips > …` (tiêu đề cột và ô số, theo vị trí) và town được chọn của model sau đó. Dữ liệu thật — không chép vào test.
+
+| File | Đo được | Kết luận |
+| ---- | ------- | -------- |
+| `…-05-48-38.json` | Bản đầu của phép đo gửi `currentCityId` = town trên trang: câu trả lời cho town khác mang quân của town trên trang | **Lỗi của mình** trong phép đo, không phải của game: `currentCityId` phải là town được hỏi (như `fetchTown`). Đã sửa, đo lại |
+| `…-05-52-46.json` (extension, jQuery 4.0.0) | Đứng ở 297034, hỏi 297035 rồi 297034: `backgroundData.id` đúng town được hỏi, bảng của hai town khác nhau; entry: `updateGlobalData`, `changeView`, `updateTemplateData`, `popupData`, `removeIngameCounterData`, `ingameCounterData`, `updateBacklink`; tiêu đề cột khớp vị trí `parseCityMilitary` đọc (ô 0 và 9 là tên người chơi); town được chọn của model không đổi | Request dùng được cho Scan |
+| `…-06-08-38.json` (extension, jQuery 4.0.0, UI 1.14.2; người dùng build lại 04/12 13:07:20 — bundle có §2.BI, grep bên dưới) | Đứng ở 297039, hỏi 297034 rồi 297039: như trên; một ô có dấu phẩy hàng nghìn ("1,135"). Phép đo `board`: hai lỗi `uncaught` "ResizeObserver loop completed with undelivered notifications." ở `page/empire-overview.js:622` | Đo lại được với cặp town khác. **Dòng 622 là bộ ghi lỗi của chính board** (`window.addEventListener("error", …)` → `new Error(event.message)` khi trình duyệt không kèm `event.error`), nên stack luôn chỉ về đó: lỗi của trang / trình duyệt, không phải của code board (cột 41 của dòng 622 trong bundle 13:07 là `new Error(`, khớp `:622:41` trong file). ResizeObserver loop là cảnh báo của trình duyệt. "Script error." ở §2.BH **rất có thể** cùng bộ ghi đó (cùng dòng), nhưng chưa xác nhận: file `…-16-12-13.json` không còn trong `sample/` để so cột, và bundle lúc đó đã bị build đè |
+
+File thứ ba **không** cho biết tab Military có đầy sau Scan không: phép đo `board` không đếm ô quân sự.
+
+#### 3. Đã làm
+
+| Việc | Làm gì | Đã kiểm |
+| ---- | ------ | ------- |
+| Hỏi quân của một town | `src/core/ikariam/http.ts`: `fetchTownMilitary(cityId)` — request của phần 2, `currentCityId` = `cityId` | `sync-towns.test.ts`: mỗi town hỏi (`townHall`, id, id) rồi (`cityMilitary`, id, id); đổi `currentCityId` thành town của người chơi → đỏ |
+| Scan hỏi thêm quân | `src/send-resources/features/sync-towns.ts` `refreshEveryTown`: sau `fetchTown(id)` thành công thì `fetchTownMilitary(id)` trong `try/catch` riêng. Town không trả lời thì không hỏi quân; chỉ quân lỗi thì ghi log `Sync: troops of town … failed`, town vẫn tính là đã sync | `sync-towns.test.ts` +1 (quân lỗi → `synced` 3, `failed` rỗng); test town lỗi kiểm thêm là town đó không bị hỏi quân. Bỏ request quân / đếm quân lỗi thành town lỗi / vẫn hỏi quân của town lỗi → đỏ |
+| Board đọc câu trả lời | `src/empire-overview/game-api.ts` `parseViewData`: câu trả lời do tool hỏi (`fetched`) có view `cityMilitary` → đọc HTML của chính câu trả lời (`changeView`) bằng `DOMParser` (tài liệu trơ: không chạy script, không tải ảnh) rồi `parseCityMilitary($root)`. `parseCityMilitary($root?)`: không truyền thì đọc trang như cũ. Town là town của câu trả lời (`_currentCity` lúc đọc), rồi trả lại town trên trang như mọi câu trả lời do tool hỏi | `startup.test.ts` +2: câu trả lời của 297035 ghi đúng quân vào 297035, trang có bảng khác số mà 297034 không đổi; trang Troops in town người chơi tự mở vẫn đọc từ trang (đường này trước đây không có test). Bỏ nhánh `cityMilitary` / đọc trang thay vì `$root` / bỏ đường đọc trang / đường trang đọc HTML → đỏ |
+| Test cũ đổi số (đổi hành vi có chủ đích) | Scan gửi 2 request mỗi town: `sync-towns.test.ts` 3 → 6 và 4 → 7; `auto-build.test.ts` 2 → 4 | — |
+
+`render.updateChangesForCityMilitary` (subscriber của `MILITARY_UPDATED`) vẽ lại theo `cityId` được truyền, không theo town trên trang — đọc code, chưa đo.
+
+Làm hỏng có chủ đích: 8 / 8 đỏ (lần đầu break "bỏ đường đọc trang" xanh vì đường này chưa có test; thêm test rồi đỏ). **Kiểm cả gói:** `npx vitest run`: 46 file, **1345 pass**; `npm run typecheck` exit 0; `prettier --check "src/**/*.ts" "build/**/*.ts"` sạch. Build hai userscript vào scratchpad (`vite build --outDir`): được; `dist/` không bị ghi đè. Bản người dùng build 13:07:20: `Sync: troops of town` 1 / 1 (Send Resources userscript / extension), `view === "cityMilitary" && typeof html` 1 / 1 (Empire Overview).
+
+**Lỗi của mình:** phép đo bản đầu (phần 2); test board đỏ lần đầu ("1" thay vì 1250) vì fixture chưa đặt dấu phân cách hàng nghìn — không phải lỗi sản phẩm; ESLint **không chạy** (thiếu cấu hình dạng mới, chỉ in thông báo chuyển đổi) — "exit 0" lúc đó là của `tail`.
+
+#### 4. Còn lại
+
+- **Chưa thử trên game:** sau Scan, tab Military có đủ quân cho mọi town, đúng từng town không.
+- HTML quân nằm trong entry nào: phép đo tìm theo mọi chuỗi trong câu trả lời, không ghi entry; board đọc `changeView`. Nếu sai chỗ, `parseCityMilitary` ném lỗi trước `updateUnits` — không ghi số sai.
+- Thời gian Scan: số request gấp đôi; chưa đo trên game.
+- jQuery: test chạy 4.1.0; `$(Document).find` trên 2.2.4 của userscript chưa thử.
+- Có từ trước, không sửa: nếu Research Advisor đang mở lúc Scan, nhánh `updateTemplateData` đổi `view` thành `researchAdvisor` → câu trả lời Town Hall và quân của Scan bị bỏ qua, không báo.
+- Phép đo `cityMilitary` đã đo xong — giữ hay bỏ khỏi Debug: chờ người dùng.
 
 ## 3. Phase 2 — UI
 
@@ -3764,7 +3810,8 @@ Cách đối chiếu đề xuất: với mỗi town, so từng phần game hiể
 ◐ 03/12     §2.BE                  số đo Debug trên game (B1–B9, F); header popup theo khung; Finances theo tên; phép đo danh sách town; 1330 test — commit `e8e885e`, đã push
 ◐ 03/12     §2.BF                  Debug lần 2 (extension); sửa B2 (gộp / ròng), header popup, B8, bản ghi đổi town; phép đo `board`; 1337 test — commit `23e1090`, đã push
 ◐ 03/12     §2.BG                  board trống trên Chrome: `tabs("select")` → `tabs("option", "active")`; header popup đo được 803; 1338 test — commit `59d1f42`, đã push; đo trên game: board Chrome có số
-◐ 03/12     §2.BH                  board coi `headerData` là ròng; bỏ báo động giả B1; bỏ chữ notepad khỏi file Debug; 1341 test — chưa commit
+◐ 03/12     §2.BH                  board coi `headerData` là ròng; bỏ báo động giả B1; bỏ chữ notepad khỏi file Debug; 1341 test — commit `5dcad2a`, đã push
+◐ 04/12     §2.BI                  Scan nạp quân sự của từng town (`fetchTownMilitary`, board đọc HTML câu trả lời); phép đo `cityMilitary`; lỗi dòng 622 (lần này) là bộ ghi lỗi của board; 1345 test — chưa commit; có trong `dist/` 04/12 13:07 (người dùng build, grep); tab Military sau Scan chưa thử trên game
 ◐ 29/11     §2.AS                  Start Timer của Build không bật khi không có gì để xây (trước đó chạy mãi sau shipment của Transport); 1197 test — commit `a796cf0` + `df023e0`, đã push (kiểm 01/12); có trong `dist/` 30/11 13:30; chưa thử trên game
 ⬜ Chờ người dùng thử:     *(01/12: bản cần cài giờ là `dist/` người dùng build lại 01/12 (cùng nội dung với bản 30/11 13:30), có tới §2.AS; danh sách thử theo khu vực ở `docs/session-handover.md` mục G. 25/11: bản cần cài là `dist/` 25/11 17:01, có tới §2.AP; chưa có lượt thử theo danh sách này)* §2.R → §2.AB trên game (cài lại cả hai userscript từ `dist/` build 22/10 — bản 05/10 02:03 không có §2.Y trở đi); riêng E: một lần thành công (ô phải tự chuyển sang đang nâng), một lần bị từ chối, rồi Bug Report (file không còn token); danh sách thử của §2.X ở cuối mục đó
 ⬜ Lượt sau của review:    các mục 💡 trong `sample/review-source/review-src-2026-10-04.md` (22/10: ba mục đã sửa ở §2.Z; còn lại cần số đo hoặc người dùng chọn — handover §7)

@@ -102,7 +102,7 @@ src/
 │   │   ├── wine-warning.ts     hours of wine left per town
 │   │   ├── auto-build.ts       building upgrades, one lap per run
 │   │   ├── build-queue-validation.ts  which saved levels are already built (pure)
-│   │   ├── sync-towns.ts       Scan: every town over ajax, no walking
+│   │   ├── sync-towns.ts       Scan: every town and its troops over ajax, no walking
 │   │   ├── pirate.ts           capture runs from a Pirate Fortress on a timer; captcha detection
 │   │   ├── transport-buttons.ts whole-ship amount buttons on the shipment form
 │   │   ├── summary-account.ts  multi-account summary table + the keep-alive reload

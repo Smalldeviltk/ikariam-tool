@@ -1722,7 +1722,8 @@ describe("scanBuildings: the fast path", () => {
       // so the walking path could not have produced this result.
       expect(await scanBuildings()).toBe(true);
 
-      expect(fetchMock).toHaveBeenCalledTimes(TOWN_IDS.length);
+      // Each town, then its troops.
+      expect(fetchMock).toHaveBeenCalledTimes(TOWN_IDS.length * 2);
       expect(String(showToast.mock.lastCall?.[0])).toContain(
         "Sync finished: 2/2",
       );

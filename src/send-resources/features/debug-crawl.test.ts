@@ -81,12 +81,13 @@ describe("Crawl → Debug", () => {
       "sharedWindow",
       "queueHeldLine",
       "buildingTitles",
+      "cityMilitary",
     ]);
     expect(probes.trainingCounts.result).toEqual({
       status: "notOnThisPage",
       open: "a barracks or shipyard with units in training",
     });
-    expect(counts.notOnThisPage).toBe(8);
+    expect(counts.notOnThisPage).toBe(9);
   });
 
   it("asks the game nothing while the queue is busy, and says why", async () => {
@@ -102,13 +103,14 @@ describe("Crawl → Debug", () => {
     for (const id of [
       "townHallWineSpendings",
       "financesTable",
+      "cityMilitary",
       "notepadResponse",
     ])
       expect(probes[id].result).toEqual({
         status: "refused",
         reason: "queue busy",
       });
-    expect(counts.refused).toBe(3);
+    expect(counts.refused).toBe(4);
     // What needs no request is still read.
     expect(probes.modelWineSpendings.result.status).toBe("measured");
   });
@@ -195,6 +197,54 @@ describe("Crawl → Debug", () => {
         ],
       },
     });
+  });
+
+  it("asks for the Troops in town of the town on screen and another, and keeps the tables the board reads", async () => {
+    setModel({
+      relatedCityData: {
+        selectedCity: "city_101",
+        city_101: { id: 101, name: "A-Town", relationship: "ownCity" },
+        city_102: { id: 102, name: "B-Town", relationship: "ownCity" },
+      },
+    });
+    const troops = (count: number) =>
+      // A cell outside the box the board reads: the probe must not take it.
+      `<div id="tabUnits"><div class="buildingDescription"><table><tr><td>noise</td></tr></table></div>` +
+      `<div class="contentBox01h"><table>` +
+      `<tr><th><img title="Hoplite"></th><th>Swordsman</th></tr>` +
+      `<tr><td> ${count} </td><td>1,250</td></tr></table></div></div>` +
+      `<div id="tabShips"><div class="contentBox01h"><table><tr><td>3</td></tr></table></div></div>`;
+    ikariamRequest.mockImplementation(
+      async (request: { view: string; cityId: number }) =>
+        request.view === "cityMilitary"
+          ? [
+              ["updateGlobalData", { backgroundData: { id: request.cityId } }],
+              ["changeView", ["cityMilitary", troops(request.cityId)]],
+            ]
+          : [],
+    );
+    const { probes } = await runDebugProbes(context());
+
+    const asked = ikariamRequest.mock.calls
+      .map(([request]) => request as Record<string, unknown>)
+      .filter((request) => request.view === "cityMilitary");
+    expect(
+      asked.map((request) => [request.cityId, request.currentCityId]),
+    ).toEqual([
+      // The other town first, as itself; the town on screen last.
+      [102, 102],
+      [101, 101],
+    ]);
+    const value = (probes.cityMilitary.result as { value: any }).value;
+    expect(value.modelTownAfter).toBe(101);
+    expect(value.answers[0]).toEqual(
+      expect.objectContaining({
+        askedFor: 102,
+        backgroundCityId: 102,
+        units: { headers: ["Hoplite", "Swordsman"], cells: ["102", "1,250"] },
+        ships: { headers: [], cells: ["3"] },
+      }),
+    );
   });
 
   it("saves what the notepad answer holds around its box", async () => {

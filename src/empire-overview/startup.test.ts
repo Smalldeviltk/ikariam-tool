@@ -1465,6 +1465,88 @@ describe("Empire Overview startup", () => {
       },
     );
 
+    /**
+     * The Troops in town view's two tables, laid out as the game draws them
+     * (measured 04/12): cells 0 and 9 hold the player's name, the rest one
+     * count per unit, in the positions `parseCityMilitary` reads.
+     */
+    const troopsView = (units: string[], ships: string[]) => {
+      const table = (tab: string, counts: string[]) =>
+        `<div id="${tab}"><div class="contentBox01h"><table><tr>` +
+        counts.map((count) => `<td>${count}</td>`).join("") +
+        `</tr></table></div></div>`;
+      return table("tabUnits", units) + table("tabShips", ships);
+    };
+    const noUnits = () => Array.from({ length: 17 }, () => "0");
+    const noShips = () => Array.from({ length: 13 }, () => "0");
+
+    it(
+      "reads a fetched Troops in town view - a scan's request - into the " +
+        "town it was asked for, from the response's HTML and not the page",
+      async () => {
+        const page = (window as any).ikariam;
+        page.model.relatedCityData.city_297035 = {
+          id: 297035,
+          name: "M-Corinth",
+          coords: "[11:20] ",
+          relationship: "ownCity",
+        };
+        // The page shows the player's own town's troops, other numbers.
+        const onPage = noUnits();
+        onPage[1] = "777";
+        document.body.insertAdjacentHTML(
+          "beforeend",
+          troopsView(onPage, noShips()),
+        );
+        await boot();
+        const { database } = await import("./database");
+        // What the game's language sets; this page fixture leaves it out.
+        database.getGlobalData.addLocalisedString("thousandSeperator", ",");
+        const athensHoplites = database
+          .getCityFromId(297034)
+          .military.getUnits.getUnit("phalanx");
+
+        const units = noUnits();
+        units[0] = units[9] = "Player";
+        units[1] = "1,250"; // Hoplite, with the thousands separator
+        units[4] = "42"; // Swordsman
+        const ships = noShips();
+        ships[12] = "3"; // Tender
+        announceFetched([
+          townData(297035),
+          ["changeView", ["cityMilitary", troopsView(units, ships)]],
+        ]);
+
+        const corinth = database.getCityFromId(297035).military.getUnits;
+        expect(corinth.getUnit("phalanx")).toBe(1250);
+        expect(corinth.getUnit("swordsman")).toBe(42);
+        expect(corinth.getUnit("ship_tender")).toBe(3);
+        expect(
+          database.getCityFromId(297034).military.getUnits.getUnit("phalanx"),
+        ).toBe(athensHoplites);
+      },
+    );
+
+    it("still reads the Troops in town view the game draws from the page", async () => {
+      const units = noUnits();
+      units[1] = "64"; // Hoplite
+      const ships = noShips();
+      ships[1] = "5"; // Fire Ship
+      document.body.insertAdjacentHTML("beforeend", troopsView(units, ships));
+      await boot();
+      const { database } = await import("./database");
+      const { events } = await import("./events");
+
+      events("ajaxResponse").pub([
+        townData(297034),
+        ["changeView", ["cityMilitary", ""]],
+      ]);
+
+      const athens = database.getCityFromId(297034).military.getUnits;
+      expect(athens.getUnit("phalanx")).toBe(64);
+      expect(athens.getUnit("ship_flamethrower")).toBe(5);
+    });
+
     it(
       "reads a training batch past a thousand - the units' count went " +
         "through parseInt of a match array and read 1,234 as 1",
